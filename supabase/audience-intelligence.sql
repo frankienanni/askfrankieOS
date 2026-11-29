@@ -99,7 +99,7 @@ grant execute on function public.af_persona_create(uuid,jsonb,uuid[]),public.af_
 -- Register independent logical roles for every current/future client.
 create or replace function public.af_client_init_team(p_client uuid) returns void language sql security invoker set search_path=public as $$
  insert into public.af_client_agents(client_id,role)
- select p_client,role from unnest(array['director','operations','strategy','market_research','marketing','creative','copywriter','media','social','instagram','facebook','tiktok','youtube','linkedin','threads','x','pinterest','advertising','business_development','sales','crm','developer','seo','analytics','finance','quality','compliance','humanisation','backup','audience_director','social_listening','customer_listening','sentiment_analysis','search_intent','behavioural_analytics','persona_research','channel_intelligence','customer_retention','competitor_intelligence','audience_qa']) as roles(role) on conflict do nothing;
+ select p_client,role from unnest(array['director','operations','strategy','market_research','marketing','creative','copywriter','media','social','instagram','facebook','tiktok','youtube','linkedin','threads','x','pinterest','advertising','business_development','sales','crm','developer','seo','analytics','finance','quality','compliance','humanisation','backup','audience','audience_director','social_listening','customer_listening','sentiment_analysis','search_intent','behavioural_analytics','persona_research','channel_intelligence','customer_retention','competitor_intelligence','audience_qa']) as roles(role) on conflict do nothing;
 $$;
 select public.af_client_init_team(id) from public.af_clients;
 -- Reuse append-only report timeline for aggregate research and persona decisions.
