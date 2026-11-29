@@ -1,3 +1,4 @@
+import {founder} from '../../lib/founder-auth.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {configured,db} from './social.mjs';
 import {activeClient,scope} from '../../lib/tenant.mjs';
@@ -6,7 +7,7 @@ const E=process.env, bucket='af-client-assets';
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export const MAX_BYTES=2*1024*1024;
 export function assetInput(id,b){id=clientId(id);if(typeof b.filename!=='string'||!b.filename.trim()||b.filename.length>180||/[\\/\x00-\x1f]/.test(b.filename))throw Error('Invalid filename');if(typeof b.base64!=='string'||b.base64.length>Math.ceil(MAX_BYTES/3)*4||!(/^[A-Za-z0-9+/]+={0,2}$/).test(b.base64)||b.base64.length%4!==0)throw Error('Invalid file');const bytes=Buffer.from(b.base64,'base64');if(!bytes.length||bytes.length>MAX_BYTES||bytes.toString('base64')!==b.base64)throw Error('Invalid file');const assetId=randomUUID();return {bytes,row:{id:assetId,client_id:id,filename:b.filename,mime:'application/octet-stream',byte_length:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),object_path:id+'/'+assetId}}}
-async function owner(req){const token=req.headers.get('authorization');if(!token?.startsWith('Bearer '))return false;const r=await fetch(E.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:E.SUPABASE_ANON_KEY,Authorization:token},signal:AbortSignal.timeout(6000)});return r.ok&&(await r.json()).email?.toLowerCase()===E.OWNER_EMAIL.toLowerCase()}
+async function owner(req){return founder(req,E)}
 async function storage(path,method,bytes){const r=await fetch(E.SUPABASE_URL+'/storage/v1/object/'+bucket+'/'+path,{method,headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/octet-stream','x-upsert':'false'},body:bytes,signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Storage operation failed');return r}
 export default async function(req){try{
  if(!configured())return reply({error:'Server configuration missing'},503);
