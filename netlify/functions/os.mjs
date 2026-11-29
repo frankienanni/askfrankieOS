@@ -1,3 +1,4 @@
+import {campaignBrief,sharedCampaign} from '../../public/channel-playbooks.js';
 import {roles,instructions,number,day,transition} from '../../lib/logic.mjs';
 const E=process.env;
 const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -13,7 +14,7 @@ export default async function(req){try{
  if(b.action==='login')return signIn(b);
  if(!await owner(req))return respond({error:'Unauthorized'},401);
  if(req.method==='GET'){const [jobs,ledger,metrics]=await Promise.all([db('af_os_jobs?order=created_at.desc&limit=200'),db('af_os_ledger?order=day.desc&limit=1000'),db('af_os_metrics?order=day.desc&limit=1000')]);return respond({jobs,ledger,metrics,aiReady:!!(E.OPENAI_API_KEY&&E.OPENAI_MODEL),dailyLimit:Number(E.AI_DAILY_LIMIT||3)})}
- if(b.action==='job'){if(!Object.hasOwn(roles,b.role))return respond({error:'Invalid role'},400);const row={client:text(b.client,100),role:b.role,brief:text(b.brief,8000),status:'pending'};return respond((await db('af_os_jobs','POST',row))[0],201)}
+ if(b.action==='job'){if(!Object.hasOwn(roles,b.role))return respond({error:'Invalid role'},400);const row={client:text(b.client,100),role:b.role,brief:text(b.brief,8000),status:'pending'};if(row.role==='social'&&row.brief.trim().startsWith('{')){let parsed;try{parsed=JSON.parse(row.brief)}catch{}if(parsed?.schema==='af-channel-v1'){const c=campaignBrief(parsed);if(c.client!==row.client)return respond({error:'Campaign client mismatch'},400);const ok=await db('rpc/af_campaign_register','POST',{p_client:c.client,p_campaign:c.campaign,p_brief:sharedCampaign(c)});if(ok!==true)return respond({error:'Shared campaign fields changed; create a new campaign version'},409);row.brief=JSON.stringify(c)}}return respond((await db('af_os_jobs','POST',row))[0],201)}
  if(b.action==='ledger'){return respond((await db('af_os_ledger','POST',{client:text(b.client,100),day:day(b.day),revenue_eur:number(b.revenue),cost_eur:number(b.cost),hours:number(b.hours),note:String(b.note||'').slice(0,1000)}))[0],201)}
  if(b.action==='metric'){return respond((await db('af_os_metrics','POST',{client:text(b.client,100),day:day(b.day),channel:text(b.channel,80),visits:number(b.visits,true,true),qualified_leads:number(b.leads,true,true),calls:number(b.calls,true,true),sales:number(b.sales,true,true),note:String(b.note||'').slice(0,1000)}))[0],201)}
  if(!/^[a-f0-9-]{36}$/i.test(b.id||''))return respond({error:'Invalid job ID'},400);
