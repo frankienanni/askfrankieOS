@@ -17,6 +17,7 @@ export function mountPortalAdmin(host,client,api){let alive=true;host.replaceChi
  for(const a of d.assets||[])panel.append(el('p',a.id+' / '+a.filename));
  for(const i of d.items)panel.append(el('p',i.id+' / '+i.title));
  for(const s of d.shares||[]){const btn=el('button','Revoke '+s.asset_id+' from '+s.item_id);btn.type='button';btn.disabled=!s.visible;btn.onclick=()=>act({action:'portal_admin_unshare_asset',asset_id:s.asset_id,item_id:s.item_id});panel.append(btn)}
+ panel.append(el('h3','Customer acceptance / revision decisions'));for(const decision of d.decisions||[])panel.append(el('p',decision.item_id+' / '+decision.decision+' / '+decision.note+' / '+decision.created_at));
  panel.append(el('h3','Client requests / renewal / upgrade inbox'));for(const q of d.requests){const a=el('article');a.append(el('h4',q.kind+' / '+q.state),el('p',q.created_at+' · '+(q.module||'general')),el('small','Request UUID: '+q.id),el('p',q.body),el('p',q.reply||'No reply yet'),form('Send portal reply',[['state','Status',['reviewing','answered','closed']],['reply','Reply',null,'textarea']],'portal_admin_reply',x=>({...x,request_id:q.id})));panel.append(a)}
  }catch(e){if(alive)status.textContent=e.message}}
  refresh.onclick=load;load();return ()=>{alive=false;host.replaceChildren()}
