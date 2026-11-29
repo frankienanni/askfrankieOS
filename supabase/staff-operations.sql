@@ -44,13 +44,13 @@ begin
  insert into public.af_staff_action_records(client_id,user_id,action,target_id,note) values(p_client,p_user,p_action,p_target,p_note);
  return true;
 end $$;
-create or replace function public.af_staff_revoke(p_client uuid,p_user uuid) returns boolean language plpgsql security invoker set search_path=public as $
+create or replace function public.af_staff_revoke(p_client uuid,p_user uuid) returns boolean language plpgsql security invoker set search_path=public as $$
 begin
  perform 1 from public.af_clients where id=p_client for update;
  if not found then return false;end if;
  delete from public.af_staff_clients where client_id=p_client and user_id=p_user;
  return found;
-end $;
+end $$;
 revoke execute on function public.af_staff_revoke(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.af_staff_revoke(uuid,uuid) to service_role;
 revoke execute on function public.af_staff_role(uuid,uuid),public.af_staff_snapshot(uuid,uuid),public.af_staff_operate(uuid,uuid,text,uuid,text) from public,anon,authenticated;
