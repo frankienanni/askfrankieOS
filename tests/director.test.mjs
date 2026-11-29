@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {directorContext,cleanProfile} from '../lib/director.mjs';
+import {instructions} from '../lib/logic.mjs';
+const a='00000000-0000-4000-8000-000000000000',b='11111111-1111-4111-8111-111111111111';
+const p={identity:'Client A',audience:'Audience',voice:'Voice',objectives:'Goal',constraints:'Limits'};
+const profile={client_id:a,version:1,profile:p};
+test('context uses only the approved client profile and completed turns',()=>{const t={client_id:a,state:'completed',request:'Question',reply:'Answer',profile_version:1};const c=directorContext(a,profile,[t],'Next');assert.equal(c.client_id,a);assert.equal(c.prior_conversation.length,1);assert.throws(()=>directorContext(a,{...profile,client_id:b},[],'Next'));assert.throws(()=>directorContext(a,profile,[{...t,client_id:b}],'Next'));assert.throws(()=>directorContext(a,profile,[{...t,state:'running'}],'Next'))});
+test('profile is explicit and incomplete data is rejected',()=>{assert.throws(()=>cleanProfile({identity:'Client A'}));assert.deepEqual(cleanProfile({...p,other:'ignored'}),p)});
+test('legacy client prompt omits founder prices and brand',()=>{assert.ok(!instructions('marketing','Brief','Client A').includes('EUR690'));assert.ok(instructions('marketing','Brief','AskFrankie').includes('EUR690'))});
