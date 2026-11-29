@@ -1,3 +1,4 @@
+import {staffAction} from '../../lib/staff-operations.mjs';
 import {sessionAllowed} from '../../lib/session-controls.mjs';
 import {reviewerAction} from '../../lib/release.mjs';
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -9,7 +10,7 @@ if(b.action==='login'){if(typeof b.email!=='string'||typeof b.password!=='string
 if(!token?.startsWith('Bearer '))return reply({error:'Unauthorized'},401);
 const a=await fetch(E.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:E.SUPABASE_ANON_KEY,Authorization:token},signal:AbortSignal.timeout(6000)});if(!a.ok)return reply({error:'Unauthorized'},401);const user=await a.json();if(!user.email_confirmed_at||user.is_anonymous||!user.id||user.id===E.OWNER_USER_ID)return reply({error:'Unauthorized'},401);
 if(!await sessionAllowed(token,user,E,fetch,{privileged:true}))return reply({error:'Session unavailable or additional authentication required'},401);
-const m=(await db('af_staff_members?user_id=eq.'+encodeURIComponent(user.id)+'&enabled=eq.true&role=eq.quality_reviewer'))[0];if(!m)return reply({error:'Unauthorized'},401);
+const m=(await db('af_staff_members?user_id=eq.'+encodeURIComponent(user.id)+'&enabled=eq.true'))[0];if(!m)return reply({error:'Unauthorized'},401);
 if(!await db('rpc/af_portal_admit','POST',{p_user:user.id}))return reply({error:'Too many requests'},429);
-if(b.action==='login'){const assignments=await db('af_staff_clients?user_id=eq.'+encodeURIComponent(user.id)+'&select=client_id&limit=100');return reply({token:token.slice(7),clients:assignments.map(x=>x.client_id)})}
-return await reviewerAction(b,{db,respond:reply,user,env:E})}catch{return reply({error:'Request refused'},400)}}
+if(b.action==='login'){const assignments=await db('af_staff_clients?user_id=eq.'+encodeURIComponent(user.id)+'&select=client_id&limit=100');return reply({token:token.slice(7),clients:assignments.map(x=>x.client_id),role:m.role})}
+return m.role==='quality_reviewer'?await reviewerAction(b,{db,respond:reply,user,env:E}):await staffAction(b,{db,respond:reply,user})}catch{return reply({error:'Request refused'},400)}}
