@@ -67,3 +67,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f supabase/client-portal.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/portal-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/portal-operations.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/portal-operations-checks.sql
