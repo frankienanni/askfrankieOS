@@ -55,3 +55,17 @@ insert into public.af_director_profiles(client_id,version,profile)
 values('00000000-0000-4000-8000-000000000000',1,'{"identity":"AskFrankie, digital marketing and operations services for independent businesses in Malta","audience":"Local independent businesses","voice":"Practical, credible and direct; English initially","objectives":"Develop and validate acquisition strategy; no unverified results","constraints":"Founder approval; no unauthorized spend or external actions; mandatory humanisation and verified backups before release"}'::jsonb)
 on conflict do nothing;
 select public.af_client_init_team('00000000-0000-4000-8000-000000000000');
+
+-- Atomic onboarding; the founder provides the first approved profile.
+create or replace function public.af_client_create(p_name text,p_profile jsonb)
+returns uuid language plpgsql security invoker set search_path=public as $$
+declare cid uuid;
+begin
+ insert into public.af_clients(name) values(p_name) returning id into cid;
+ insert into public.af_director_profiles(client_id,version,profile) values(cid,1,p_profile);
+ perform public.af_client_init_team(cid);
+ return cid;
+end;
+$$;
+revoke execute on function public.af_client_create(text,jsonb) from public,anon,authenticated;
+grant execute on function public.af_client_create(text,jsonb) to service_role;
