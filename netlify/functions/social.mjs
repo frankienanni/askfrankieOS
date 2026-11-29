@@ -15,7 +15,7 @@ export default async function(req){try{
  const raw=await req.text();if(raw.length>15000)return response({error:'Request too large'},413);const b=JSON.parse(raw);const client=await activeClient(db,b.client_id),tenant=scope(client.id);b.client=client.name;
  if(b.action==='publication'){if(client.id!==FOUNDER_ID)return response({error:'Only Client 000 has a publication adapter'},409);return response((await db('af_social_work','POST',attachClient(publication({...b,client:'AskFrankie'}),client)))[0],201)}
  if(b.action==='lead')return response((await db('af_social_leads','POST',attachClient(leadRow(b),client)))[0],201);
- if(b.action==='lead_status')return response((await db('af_social_leads?id=eq.'+uuid(b.id)+'&'+tenant,'PATCH',leadPatch(b)))[0]||null);
+ if(b.action==='lead_status'){const rows=await db('af_social_leads?id=eq.'+uuid(b.id)+'&'+tenant,'PATCH',leadPatch(b));return rows.length?response(rows[0]):response({error:'Lead not found'},404)}
  if(b.action==='event')return response((await db('af_social_events','POST',attachClient(eventRow(b),client)))[0],201);
  if(b.action==='approve'||b.action==='cancel'){
  const id=uuid(b.id);if(b.action==='approve'&&(!instagramReady()||b.confirm!==true))return response({error:'Instagram must be enabled and approval confirmed'},409);
