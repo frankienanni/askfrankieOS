@@ -1,5 +1,6 @@
 // Shared corporate intelligence policy. Public evidence only; no client context.
 export const INTELLIGENCE_POLICY=[
+ 'Extend corporate discovery across every advertising surface and region in the global advertising registry, including local-language official sources, new regional providers, device and browser inventory, buying access, policy and measurement changes. Record unknowns and evidence; never assume availability or expand spending authority.',
  'Platform intelligence is a mandatory input to every client-facing strategy and deliverable. Check whether relevant approved platform guidance is current. Do not claim a live check, current trend, API permission or algorithm update without dated evidence.',
  'Distinguish confirmed official changes, observed account-specific measurements, independently corroborated trends, and unverified hypotheses. Never invent ranking weights or claim that a trend guarantees results. Regional, audience and brand fit take precedence over trend adoption.',
  'Flag outdated or conflicting guidance and propose an escalation to Platform Intelligence. Use only approved public guidance and the current client’s own approved evidence. Do not import private information from another client.',
