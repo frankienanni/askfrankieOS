@@ -5,7 +5,8 @@ export function configured(){return !!(E.SUPABASE_URL&&E.SUPABASE_ANON_KEY&&E.SU
 export async function db(path,method='GET',body){const r=await fetch(E.SUPABASE_URL+'/rest/v1/'+path,{method,headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('Database operation failed');return r.status===204?null:r.json()}
 async function owner(req){const token=req.headers.get('authorization');if(!token?.startsWith('Bearer '))return false;const r=await fetch(E.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:E.SUPABASE_ANON_KEY,Authorization:token},signal:AbortSignal.timeout(6000)});return r.ok&&(await r.json()).email?.toLowerCase()===E.OWNER_EMAIL.toLowerCase()}
 const response=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-export function instagramReady(){return !!(false&&E.AF_IG_ENABLED==='true'&&E.AF_IG_TOKEN&&/^\d+$/.test(E.AF_IG_USER_ID||'')&&/^v\d+\.\d+$/.test(E.AF_IG_API_VERSION||''))}
+// Fail closed until independent QA and verified Drive backup are enforced.
+export function instagramReady(){return false}
 export default async function(req){try{
  if(!configured())return response({error:'Server configuration missing'},503);
  if(!['GET','POST'].includes(req.method))return response({error:'Method not allowed'},405);
