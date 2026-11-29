@@ -1,10 +1,10 @@
 import {platforms,skills,stages,campaignBrief} from './channel-playbooks.js';
 const labels={create:'Native creative',research:'Research and trends',copy:'Native copy',series:'Series / carousel',live:'Interactive / live',profile:'Profile audit',plan:'Editorial calendar',voice:'Voice edit',comment:'Public comment draft',reply:'Inbound reply draft',message:'Message draft',repurpose:'Native adaptation',audit:'Performance audit'};
 const el=(tag,t)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;return x};
-export function mountChannelStudio(host,createJob,onSaved){host.replaceChildren();let alive=true;host.append(el('h2','Omnichannel Campaign Studio'),el('p','One campaign brief, independent platform tasks. Each saved job carries its own immutable brief snapshot; keep the campaign ID and shared fields unchanged across channels. Drafts only.'));
+export function mountChannelStudio(host,createJob,onSaved,client){host.replaceChildren();let alive=true;host.append(el('h2','Omnichannel Campaign Studio'),el('p','One campaign brief, independent platform tasks. Each saved job carries its own immutable brief snapshot; keep the campaign ID and shared fields unchanged across channels. Drafts only.'));
  const f=el('form');host.append(f);const status=el('p');host.append(status);
  const add=(name,label,{value='',type='text',choices,limit,required=true}={})=>{const l=el('label',label),i=el(choices?'select':type==='textarea'?'textarea':'input');i.name=name;i.required=required;if(choices){for(const [v,t] of choices){const o=el('option',t);o.value=v;i.append(o)}}else{if(type!=='textarea')i.type=type;if(limit)i.maxLength=limit;i.value=value}l.append(i);f.append(l);return i};
- add('client','Client',{value:'AskFrankie',limit:100});add('campaign','Campaign ID / version',{limit:100});add('start','Start',{type:'date'});add('end','End',{type:'date'});
+ add('client','Client',{value:client.name,limit:100}).readOnly=true;add('campaign','Campaign ID / version',{limit:100});add('start','Start',{type:'date'});add('end','End',{type:'date'});
  add('stage','Customer journey stage',{choices:Object.entries(stages).map(([k,v])=>[k,v.goal])});
  add('objective','Shared commercial objective',{type:'textarea',limit:500});
  add('audience','Audience / market / problem',{type:'textarea',limit:500});
