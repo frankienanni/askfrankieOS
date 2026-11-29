@@ -61,3 +61,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/website-bridge.sql
           psql -v ON_ERROR_STOP=1 -f supabase/website-proof.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/website-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/audience-intelligence.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/audience-checks.sql
