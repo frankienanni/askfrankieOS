@@ -13,3 +13,5 @@ create policy intentionally_broad_fixture on storage.objects for all to authenti
 -- Auth user identities only; real Supabase authentication is tested separately in staging.
 create schema auth;
 create table auth.users(id uuid primary key);
+
+create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id));
