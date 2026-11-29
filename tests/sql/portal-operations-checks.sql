@@ -22,6 +22,7 @@ begin
  newk:=public.af_portal_amend_now(c,k,'RUN',now()+interval '30 days',now()+interval '25 days',now()+interval '15 days','confirmed_paid','New signed amendment',array['social','advertising'],'Fixture upgrade');
  if not public.af_service_entitled(c,'advertising') or not exists(select 1 from public.af_portal_amendments where client_id=c and prior_contract=k and replacement_contract=newk) then raise exception 'Upgrade missing';end if;
  if jsonb_array_length(public.af_portal_visible_notices(u,c))<>0 then raise exception 'Old notice still shown';end if;
- if not public.af_portal_contract_update(c,newk,now(),'active') or public.af_service_entitled(c,'social') or public.af_reserve_entitled_call(c,'social',30) then raise exception 'Expired AI admitted';end if;
+ if not public.af_portal_contract_update(c,newk,now(),'active') then raise exception 'Paid-through update failed';end if;
+ if public.af_service_entitled(c,'social') or public.af_reserve_entitled_call(c,'social',30) then raise exception 'Expired AI admitted';end if;
  if has_function_privilege('authenticated','public.af_reserve_entitled_call(uuid,text,integer)','EXECUTE') or has_table_privilege('authenticated','public.af_portal_notices','SELECT') then raise exception 'Privilege leak';end if;
 end $$;
