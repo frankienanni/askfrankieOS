@@ -31,7 +31,7 @@ begin
  if p_note is null or length(trim(p_note)) not between 1 and 2000 then return false;end if;
  perform 1 from public.af_clients where id=p_client and status='active' for update;
  if not found then return false;end if;
- select m.role into r from public.af_staff_members m join public.af_staff_clients s on s.user_id=m.user_id where m.user_id=p_user and m.enabled and s.client_id=p_client for share of m,s;
+ select m.role into r from public.af_staff_members m join public.af_staff_clients s on s.user_id=m.user_id where m.user_id=p_user and m.enabled and s.client_id=p_client for share of m;
  if not found then return false;end if;
  if r='account_manager' and p_action='reply_service' then
  update public.af_portal_requests set reply=p_note,state='reviewing' where client_id=p_client and id=p_target and kind in ('service','feedback','support') and state in ('open','reviewing');
@@ -44,6 +44,15 @@ begin
  insert into public.af_staff_action_records(client_id,user_id,action,target_id,note) values(p_client,p_user,p_action,p_target,p_note);
  return true;
 end $$;
+create or replace function public.af_staff_revoke(p_client uuid,p_user uuid) returns boolean language plpgsql security invoker set search_path=public as $
+begin
+ perform 1 from public.af_clients where id=p_client for update;
+ if not found then return false;end if;
+ delete from public.af_staff_clients where client_id=p_client and user_id=p_user;
+ return found;
+end $;
+revoke execute on function public.af_staff_revoke(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.af_staff_revoke(uuid,uuid) to service_role;
 revoke execute on function public.af_staff_role(uuid,uuid),public.af_staff_snapshot(uuid,uuid),public.af_staff_operate(uuid,uuid,text,uuid,text) from public,anon,authenticated;
 grant execute on function public.af_staff_role(uuid,uuid),public.af_staff_snapshot(uuid,uuid),public.af_staff_operate(uuid,uuid,text,uuid,text) to service_role;
 commit;
