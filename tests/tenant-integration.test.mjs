@@ -26,7 +26,7 @@ test('scoped HTTP endpoints: same-name tenants, foreign ID, owner check, creatio
  result=await os(req('os',{action:'approve',id:record}));assert.equal(result.status,404);
  result=await os(req('os',{action:'ledger',client:'Impostor',day:'2026-11-29',revenue:10,cost:0,hours:1}));assert.equal(result.status,201);assert.equal((await result.json()).client_id,a);
  result=await os(req('os',{action:'job',role:'marketing',brief:'Test',client:'Impostor'}));assert.equal(result.status,201);assert.equal((await result.json()).profile_version,1);
- result=await social(req('social',{action:'lead_status',id:record,status:'qualified',revenue_eur:0}));assert.equal(result.status,200);
+ result=await social(req('social',{action:'lead_status',id:record,status:'qualified',revenue_eur:0}));assert.equal(result.status,404);
  assert.equal(calls.find(x=>x.path.endsWith('/af_social_leads')&&x.method==='PATCH').query.get('client_id'),'eq.'+a);
  result=await assets(req('assets'));assert.equal(result.status,200);assert.equal(calls.find(x=>x.path.endsWith('/af_client_assets')).query.get('client_id'),'eq.'+a);
  assert.equal(instagramReady(),false);
