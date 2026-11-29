@@ -1,12 +1,12 @@
 // Founder-only social control panel. Credentials are kept in the existing sign-in module.
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);return e};
-const field=(name,label,opts={})=>{const l=node('label',label),i=node(opts.choices?'select':'input');i.name=name;if(opts.choices)for(const value of opts.choices){const o=node('option',value);o.value=value;i.append(o)}else{ i.type=opts.type||'text';if(opts.value!==undefined)i.value=opts.value;if(opts.type==='number'){i.min='0';i.step='any'}}i.required=opts.required!==false;l.append(i);return l};
-export function mountSocial(host,request){
+const field=(name,label,opts={})=>{const l=node('label',label),i=node(opts.choices?'select':'input');i.name=name;if(opts.choices)for(const value of opts.choices){const o=node('option',value);o.value=value;i.append(o)}else{ i.type=opts.type||'text';if(opts.value!==undefined)i.value=opts.value;if(opts.type==='number'){i.min='0';i.step='any'}}if(opts.readOnly)i.readOnly=true;i.required=opts.required!==false;l.append(i);return l};
+export function mountSocial(host,request,selected){
  host.replaceChildren();let alive=true;const status=node('p','Loading social workspace…');host.append(node('h2','Social automation & CRM'),status);
  const btn=(label,fn)=>{const b=node('button',label);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();if(alive)await refresh()}catch(e){if(alive)status.textContent=e.message}finally{b.disabled=false}};return b};
  const form=(title,fields,act)=>{const section=node('section'),f=node('form');section.append(node('h3',title));for(const x of fields)f.append(field(...x));const submit=node('button','Save');f.append(submit);f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const data=Object.fromEntries(new FormData(f));if(data.scheduled_at)data.scheduled_at=new Date(data.scheduled_at).toISOString();await request({action:act,...data});if(alive)await refresh()}catch(err){if(alive)status.textContent=err.message}finally{submit.disabled=false}};section.append(f);host.append(section);return section};
- const client=['client','Client',{value:'AskFrankie'}];const campaign=['campaign','Campaign / UTM campaign'];
- form('Schedule an Instagram post or Reel',[client,campaign,['format','Format',{choices:['image','reel']}],['media_url','Public HTTPS image or MP4 URL',{type:'url'}],['caption','Caption'],['scheduled_at','Publish after (local time)',{type:'datetime-local',required:false}]],'publication');
+ const client=['client','Client',{value:selected.name,readOnly:true}];const campaign=['campaign','Campaign / UTM campaign'];
+ if(selected.client_no===0)form('Schedule an Instagram draft (release blocked pending QA and backup)',[client,campaign,['format','Format',{choices:['image','reel']}],['media_url','Public HTTPS image or MP4 URL',{type:'url'}],['caption','Caption'],['scheduled_at','Publish after (local time)',{type:'datetime-local',required:false}]],'publication');
  const queue=node('div');host.append(queue);
  form('Add a consented or inbound lead',[client,campaign,['source','Source'],['contact','Business contact / reference']],'lead');
  const leads=node('div');host.append(leads);
