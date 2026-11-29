@@ -27,4 +27,4 @@ export function cleanPersona(b){
  const key=txt(b.persona_key,80);if(!/^[a-z0-9][a-z0-9_-]*$/.test(key))throw Error('Invalid persona key');
  return {persona_key:key,label:txt(b.label,120),stage:b.stage,objective:txt(b.objective,1000),needs:txt(b.needs,1200),objections:txt(b.objections,1000),message:txt(b.message,1000),observed_channels:txt(b.observed_channels,800),channel_hypotheses:txt(b.channel_hypotheses,800),exclusions:txt(b.exclusions,800),test_kpi:txt(b.test_kpi,500),uncertainty:txt(b.uncertainty,1000),evidence_ids:[...new Set(b.evidence_ids.map(uid))]};
 }
-export const HANDOFF_ROLES=Object.freeze(['creative','marketing','social','sales','analytics']);
+export const HANDOFF_ROLES=Object.freeze(['creative','marketing','social','sales','analytics','advertising']);
