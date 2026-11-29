@@ -41,5 +41,7 @@ begin
  if public.af_solo_release_ready(c,rev) then raise exception 'Disabled solo QA mandate accepted';end if;
  perform public.af_portal_contract_update(c,k,now(),'active');
  if public.af_portal_decide(u,c,item,'accepted','Fixture') or jsonb_array_length(public.af_portal_my_decisions(u,c))<>0 then raise exception 'Expired portal decision accepted';end if;
+ if not public.af_market_feed_ingest('eurostat_catalogue',repeat('a',64),'Retail fixture','https://ec.europa.eu/eurostat/fixture',current_date) or public.af_market_feed_ingest('eurostat_catalogue',repeat('a',64),'Retail fixture','https://ec.europa.eu/eurostat/fixture',current_date) then raise exception 'Feed deduplication failed';end if;
+ if public.af_market_feed_ingest('eurostat_catalogue',repeat('b',64),'Foreign','https://example.invalid/',current_date) then raise exception 'Foreign source accepted';end if;
  if has_function_privilege('authenticated','public.af_session_present(uuid,uuid)','EXECUTE') or has_table_privilege('authenticated','public.af_ai_qa_runs','SELECT') or has_function_privilege('authenticated','public.af_finance_match_receipt(uuid,uuid,uuid,numeric,text)','EXECUTE') then raise exception 'Privilege leak';end if;
 end $$;
