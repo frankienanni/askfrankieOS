@@ -1,10 +1,10 @@
 do $$
-declare c uuid; f uuid:='00000000-0000-4000-8000-000000000000'; u uuid:=gen_random_uuid(); viewer uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); j uuid; rev uuid; item uuid; receipt uuid; draft uuid; other_draft uuid; k uuid; claim jsonb; digest text:='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+declare c uuid; f uuid:='00000000-0000-4000-8000-000000000000'; u uuid:=gen_random_uuid(); viewer uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); j uuid; rev uuid; item uuid; receipt uuid; draft uuid; other_draft uuid; k uuid; manager uuid:=gen_random_uuid(); operator uuid:=gen_random_uuid(); finance_user uuid:=gen_random_uuid(); request_id uuid; workflow_id uuid; claim jsonb; digest text:='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
  checks jsonb:='{"evidence":true,"accuracy":true,"brand":true,"humanisation":true,"rights":true,"privacy":true,"platform_fit":true,"accessibility":true,"scope":true,"measurement":true}';
 begin
  c:=public.af_client_create('Solo QA fixture','{"identity":"Fixture","audience":"Fixture","voice":"Fixture","objectives":"Fixture","constraints":"Fixture"}');
  k:=public.af_portal_contract_create(c,'CUSTOM',now()-interval '1 day',now()+interval '20 days',now()+interval '10 days',now()+interval '10 days','approved_trial','Fixture',array['creative']);
- insert into auth.users values(u),(viewer);
+ insert into auth.users values(u),(viewer),(manager),(operator),(finance_user);
  insert into auth.sessions values(sid,u);
  if not public.af_session_present(u,sid) or public.af_session_present(viewer,sid) then raise exception 'Session isolation failed';end if;
  delete from auth.sessions where id=sid;
@@ -37,6 +37,17 @@ begin
  if not public.af_finance_match_receipt(c,receipt,draft,40,'Fixture match') then raise exception 'Allocation failed';end if;
  if not public.af_finance_match_receipt(c,receipt,draft,40,'Fixture match') or public.af_finance_match_receipt(c,receipt,other_draft,11,'Over allocation') or public.af_finance_match_receipt(f,receipt,draft,1,'Foreign') then raise exception 'Allocation boundaries failed';end if;
  if (public.af_finance_match_summary(c)->>'allocated')::numeric<>40 then raise exception 'Allocation double counted';end if;
+ insert into public.af_staff_members(user_id,role,enabled,authority_ref) values(manager,'account_manager',true,'Fixture'),(operator,'operations_manager',true,'Fixture'),(finance_user,'finance_reviewer',true,'Fixture');
+ insert into public.af_staff_clients values(manager,c),(operator,c),(finance_user,c);
+ request_id:=public.af_portal_submit(u,c,gen_random_uuid(),'service','creative',null,'Fixture service request');
+ workflow_id:=public.af_workflow_create(c,1,'Fixture objective',null,'[{"role":"creative","brief":"Draft"}]');
+ if public.af_staff_snapshot(manager,f) is not null or public.af_staff_snapshot(manager,c)->>'role'<>'account_manager' then raise exception 'Staff scope failed';end if;
+ if public.af_staff_operate(manager,c,'pause_workflow',workflow_id,'Not authorised') or public.af_staff_operate(operator,c,'finance_review',receipt,'Not authorised') then raise exception 'Staff role bypass';end if;
+ if not public.af_staff_operate(manager,c,'reply_service',request_id,'Fixture reply') then raise exception 'Account reply failed';end if;
+ if not public.af_staff_operate(operator,c,'pause_workflow',workflow_id,'Fixture pause') then raise exception 'Workflow pause failed';end if;
+ if not public.af_staff_operate(finance_user,c,'finance_review',receipt,'Fixture finance review') then raise exception 'Finance review failed';end if;
+ if not public.af_staff_revoke(c,manager) then raise exception 'Staff revoke failed';end if;
+ if public.af_staff_operate(manager,c,'reply_service',request_id,'Revoked') then raise exception 'Revoked staff accepted';end if;
  update public.af_ai_qa_policy set enabled=false where client_id=c;
  if public.af_solo_release_ready(c,rev) then raise exception 'Disabled solo QA mandate accepted';end if;
  perform public.af_portal_contract_update(c,k,now(),'active');
