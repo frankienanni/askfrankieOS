@@ -2,7 +2,7 @@ begin;
 create table public.af_release_archive_queue(
  client_id uuid not null,revision_id uuid not null,state text not null default 'queued' check(state in ('queued','running','verified','uncertain')),
  drive_folder_id text not null check(drive_folder_id ~ '^[A-Za-z0-9_-]{10,200}$'),drive_file_id text unique,
- error_code text,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
+ error_code text,reconcile_attempts int not null default 0 check(reconcile_attempts between 0 and 1),created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
  primary key(client_id,revision_id),foreign key(client_id,revision_id) references public.af_release_revisions(client_id,id)
 );
 alter table public.af_release_archive_queue enable row level security;
@@ -12,9 +12,9 @@ create or replace function public.af_archive_claim() returns jsonb language plpg
 declare q public.af_release_archive_queue%rowtype; r public.af_release_revisions%rowtype;
 begin
  select x.* into q from public.af_release_archive_queue x join public.af_report_archives a on a.client_id=x.client_id and a.drive_folder_id=x.drive_folder_id
- where x.state='queued' order by x.created_at limit 1 for update of x skip locked;
+ where x.state='queued' or (x.state='uncertain' and x.drive_file_id is not null and x.reconcile_attempts=0 and x.updated_at<now()-interval '5 minutes') order by x.created_at limit 1 for update of x skip locked;
  if not found then return null;end if;
- update public.af_release_archive_queue set state='running',updated_at=now() where client_id=q.client_id and revision_id=q.revision_id;
+ update public.af_release_archive_queue set state='running',reconcile_attempts=case when q.state='uncertain' then 1 else q.reconcile_attempts end,updated_at=now() where client_id=q.client_id and revision_id=q.revision_id;
  select * into r from public.af_release_revisions where client_id=q.client_id and id=q.revision_id;
  return jsonb_build_object('queue',to_jsonb(q),'revision',to_jsonb(r));
 end $$;
