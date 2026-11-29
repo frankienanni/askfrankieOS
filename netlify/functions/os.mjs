@@ -1,3 +1,4 @@
+import {workflowAction} from '../../lib/workflow.mjs';
 import {founder} from '../../lib/founder-auth.mjs';
 import {portalAdminAction} from '../../lib/portal.mjs';
 import {audienceAction,validPersonaJob} from '../../lib/audience.mjs';
@@ -29,6 +30,7 @@ export default async function(req){try{
  if(typeof b.action==='string'&&b.action.startsWith('governance_'))return await governanceAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('website_'))return await websiteAction(b,{db,respond,client,E});
  if(typeof b.action==='string'&&b.action.startsWith('audience_'))return await audienceAction(b,{db,respond,client});
+ if(typeof b.action==='string'&&b.action.startsWith('workflow_'))return await workflowAction(b,{db,respond,client});
  if(b.action==='reports_list'){const offset=number(b.offset??0,false,true);if(offset>100000)return respond({error:'Invalid report offset'},400);const rows=await db('af_client_reports?'+tenant+'&order=recorded_at.desc,id.desc&limit=100&offset='+offset);return respond({reports:rows,next_offset:rows.length===100?offset+100:null})}
  if(b.action==='job'){if(!Object.hasOwn(roles,b.role))return respond({error:'Invalid role'},400);const profile=await currentProfile(db,client.id);const row=attachClient({role:b.role,brief:text(b.brief,8000),status:'pending',profile_version:profile.version},client);if(row.role==='advertising')row.brief=JSON.stringify(cleanMarketBrief(JSON.parse(row.brief)));if(row.role==='social'&&row.brief.trim().startsWith('{')){let parsed;try{parsed=JSON.parse(row.brief)}catch{}if(parsed?.schema==='af-channel-v1'){const c=campaignBrief(parsed);if(c.client!==row.client)return respond({error:'Campaign client mismatch'},400);const ok=await db('rpc/af_campaign_register_v2','POST',{p_client:client.id,p_campaign:c.campaign,p_brief:sharedCampaign(c)});if(ok!==true)return respond({error:'Shared campaign fields changed; create a new campaign version'},409);row.brief=JSON.stringify(c)}}return respond((await db('af_os_jobs','POST',row))[0],201)}
  if(b.action==='ledger'){return respond((await db('af_os_ledger','POST',{client:client.name,client_id:client.id,day:day(b.day),revenue_eur:number(b.revenue),cost_eur:number(b.cost),hours:number(b.hours),note:String(b.note||'').slice(0,1000)}))[0],201)}
@@ -37,8 +39,9 @@ export default async function(req){try{
  const filter=`af_os_jobs?id=eq.${b.id}&${tenant}`;const job=(await db(filter))[0];if(!job)return respond({error:'Not found'},404);
  if(['approve','run','manual'].includes(b.action)&&!await validPersonaJob(db,client.id,job.id))return respond({error:'Audience persona has changed, expired or been revoked; create a new handoff'},409);
  if(b.action==='approve'||b.action==='reject'){const status=transition(job.status,b.action);if(!status)return respond({error:'Not awaiting review'},409);const changed=await db(`${filter}&status=eq.review`,'PATCH',{status,updated_at:new Date().toISOString()});return changed.length?respond(changed[0]):respond({error:'Job changed'},409)}
- if(b.action==='manual'){if(job.status!=='pending')return respond({error:'Not pending'},409);const changed=await db(`${filter}&status=eq.pending`,'PATCH',{output:text(b.output,16000),status:'review',updated_at:new Date().toISOString()});return changed.length?respond(changed[0]):respond({error:'Job changed'},409)}
+ if(b.action==='manual'){const workflow=await db('rpc/af_workflow_context','POST',{p_client:client.id,p_job:job.id});if(workflow&&workflow.ready!==true)return respond({error:'Workflow predecessor or strategy unavailable'},409);if(job.status!=='pending')return respond({error:'Not pending'},409);const changed=await db(`${filter}&status=eq.pending`,'PATCH',{output:text(b.output,16000),status:'review',updated_at:new Date().toISOString()});return changed.length?respond(changed[0]):respond({error:'Job changed'},409)}
  if(b.action==='run'){
+  const workflow=await db('rpc/af_workflow_context','POST',{p_client:client.id,p_job:job.id});if(workflow)return respond({error:'Workflow jobs use the scheduled draft worker; manual AI run is disabled'},409);
   if(b.confirm!==true||job.status!=='pending')return respond({error:'Explicit confirmation and pending job required'},409);
   if(!E.OPENAI_API_KEY||!E.OPENAI_MODEL)return respond({error:'AI not configured'},503);
   const profile=await profileSnapshot(db,client.id,job.profile_version);const latest=await currentProfile(db,client.id);if(latest.version!==job.profile_version)return respond({error:'Strategy changed; create a new task using the current profile'},409);
