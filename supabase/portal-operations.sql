@@ -56,4 +56,39 @@ end $$;
 revoke execute on function public.af_portal_amend_now(uuid,uuid,text,timestamptz,timestamptz,timestamptz,text,text,text[],text) from public,anon,authenticated;
 grant execute on function public.af_portal_amend_now(uuid,uuid,text,timestamptz,timestamptz,timestamptz,text,text,text[],text) to service_role;
 create trigger af_governance_audit after insert on public.af_portal_amendments for each row execute function public.af_governance_audit();
+-- Durable in-portal renewal notices. No email delivery claim.
+create table if not exists public.af_portal_notices(
+ id uuid primary key default gen_random_uuid(),client_id uuid not null references public.af_clients(id),
+ contract_id uuid not null references public.af_portal_contracts(id),deadline timestamptz not null,
+ threshold_days int not null check(threshold_days in (30,14,7,1,0)),created_at timestamptz not null default now(),
+ unique(contract_id,deadline,threshold_days)
+);
+alter table public.af_portal_notices enable row level security;
+revoke all on public.af_portal_notices from public,anon,authenticated,service_role;
+grant select,insert on public.af_portal_notices to service_role;
+create or replace function public.af_portal_generate_notices() returns integer language plpgsql security invoker set search_path=public as $$
+declare n integer;
+begin
+ insert into public.af_portal_notices(client_id,contract_id,deadline,threshold_days)
+ select k.client_id,k.id,k.renew_by,t.days
+ from public.af_portal_contracts k join public.af_clients c on c.id=k.client_id
+ cross join lateral (select min(d) as days from unnest(array[30,14,7,1,0]) d where k.renew_by<=now()+d*interval '1 day') t
+ where c.status='active' and k.state='active' and k.payment_basis<>'internal' and k.starts_at<=now() and k.ends_at>now() and t.days is not null
+ and not exists(select 1 from public.af_portal_contracts next where next.client_id=k.client_id and next.state='active' and next.starts_at>=k.ends_at and next.paid_until>next.starts_at)
+ on conflict(contract_id,deadline,threshold_days) do nothing;
+ get diagnostics n=row_count;return n;
+end $$;
+create or replace function public.af_portal_visible_notices(p_user uuid,p_client uuid) returns jsonb language sql stable security invoker set search_path=public as $$
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.deadline,x.created_at desc),'[]') from (
+ select distinct on (n.contract_id) n.deadline,n.threshold_days,n.created_at,n.contract_id
+ from public.af_portal_notices n join public.af_portal_contracts k on k.id=n.contract_id and k.client_id=n.client_id
+ join public.af_clients c on c.id=n.client_id
+ where n.client_id=p_client and c.status='active' and k.state='active' and k.ends_at>now()
+ and exists(select 1 from public.af_portal_members m where m.client_id=p_client and m.user_id=p_user and m.enabled)
+ and not exists(select 1 from public.af_portal_contracts next where next.client_id=k.client_id and next.state='active' and next.starts_at>=k.ends_at and next.paid_until>next.starts_at)
+ order by n.contract_id,n.created_at desc,n.threshold_days asc limit 20) x;
+$$;
+revoke execute on function public.af_portal_generate_notices(),public.af_portal_visible_notices(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.af_portal_generate_notices(),public.af_portal_visible_notices(uuid,uuid) to service_role;
+
 commit;
