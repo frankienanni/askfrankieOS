@@ -1,5 +1,5 @@
 const el=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e};
-const categories=['commercial_intelligence','business_development','client_success','finance','security','compliance','resources','experiment','reputation','innovation','audit','agent_evaluation','continuity','onboarding','offboarding','portal'];
+const categories=['commercial_intelligence','business_development','client_success','finance','security','compliance','resources','experiment','reputation','innovation','audit','agent_evaluation','continuity','onboarding','offboarding','portal','staffing','handover'];
 const lifecycles=['qualification','discovery','onboarding','pilot','active','renewal','offboarding','closed'];
 const choice=(name,values,value)=>{const s=el('select');s.name=name;for(const x of values){const o=el('option',x.replaceAll('_',' '));o.value=x;s.append(o)}if(value)s.value=value;return s};
 const field=(name,value,type='text')=>{const i=el('input');i.name=name;i.type=type;if(type==='checkbox')i.checked=!!value;else i.value=value??'';return i};
