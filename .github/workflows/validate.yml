@@ -75,3 +75,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/sql/workflow-checks.sql
 
           psql -v ON_ERROR_STOP=1 -f supabase/crm-followups.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/portal-workflows.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/operating-lifecycle-checks.sql
