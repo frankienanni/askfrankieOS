@@ -1,3 +1,4 @@
+import {directorAction} from '../../lib/director.mjs';
 import {campaignBrief,sharedCampaign} from '../../public/channel-playbooks.js';
 import {roles,instructions,number,day,transition} from '../../lib/logic.mjs';
 const E=process.env;
@@ -13,6 +14,7 @@ export default async function(req){try{
  let b={};if(req.method==='POST'){const raw=await req.text();if(raw.length>25000)return respond({error:'Request too large'},413);b=JSON.parse(raw)}
  if(b.action==='login')return signIn(b);
  if(!await owner(req))return respond({error:'Unauthorized'},401);
+ if(req.method==='POST'&&typeof b.action==='string'&&b.action.startsWith('director_'))return await directorAction(b,{db,respond,E});
  if(req.method==='GET'){const [jobs,ledger,metrics]=await Promise.all([db('af_os_jobs?order=created_at.desc&limit=200'),db('af_os_ledger?order=day.desc&limit=1000'),db('af_os_metrics?order=day.desc&limit=1000')]);return respond({jobs,ledger,metrics,aiReady:!!(E.OPENAI_API_KEY&&E.OPENAI_MODEL),dailyLimit:Number(E.AI_DAILY_LIMIT||3)})}
  if(b.action==='job'){if(!Object.hasOwn(roles,b.role))return respond({error:'Invalid role'},400);const row={client:text(b.client,100),role:b.role,brief:text(b.brief,8000),status:'pending'};if(row.role==='social'&&row.brief.trim().startsWith('{')){let parsed;try{parsed=JSON.parse(row.brief)}catch{}if(parsed?.schema==='af-channel-v1'){const c=campaignBrief(parsed);if(c.client!==row.client)return respond({error:'Campaign client mismatch'},400);const ok=await db('rpc/af_campaign_register','POST',{p_client:c.client,p_campaign:c.campaign,p_brief:sharedCampaign(c)});if(ok!==true)return respond({error:'Shared campaign fields changed; create a new campaign version'},409);row.brief=JSON.stringify(c)}}return respond((await db('af_os_jobs','POST',row))[0],201)}
  if(b.action==='ledger'){return respond((await db('af_os_ledger','POST',{client:text(b.client,100),day:day(b.day),revenue_eur:number(b.revenue),cost_eur:number(b.cost),hours:number(b.hours),note:String(b.note||'').slice(0,1000)}))[0],201)}
