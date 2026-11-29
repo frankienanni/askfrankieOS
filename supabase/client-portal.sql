@@ -100,4 +100,31 @@ do $$ declare t text;begin
  execute format('create trigger af_governance_audit after insert or update on public.%I for each row execute function public.af_governance_audit()',t);
  end loop;
 end $$;
+-- Read-only projection, checked against current membership and server time on each request.
+create or replace function public.af_portal_snapshot(p_user uuid,p_client uuid) returns jsonb language plpgsql stable security invoker set search_path=public as $$
+declare m public.af_portal_members%rowtype; c public.af_clients%rowtype; k public.af_portal_contracts%rowtype; allowed text[]:='{}'; catalog jsonb; items jsonb; requests jsonb;
+begin
+ select * into m from public.af_portal_members where user_id=p_user and client_id=p_client and enabled;
+ if not found then return null;end if;
+ select * into c from public.af_clients where id=p_client and status<>'archived';
+ if not found then return null;end if;
+ select * into k from public.af_portal_contracts where client_id=p_client and state<>'cancelled' order by (now()>=starts_at and now()<ends_at) desc,(starts_at<=now()) desc,case when starts_at<=now() then starts_at end desc,starts_at asc limit 1;
+ if c.status='active' and k.state='active' and now()>=k.starts_at and now()<k.ends_at and now()<k.paid_until then allowed:=k.modules;end if;
+ select coalesce(jsonb_agg(jsonb_build_object('code',code,'title',title,'description',description,'unlocked',code=any(allowed)) order by code),'[]') into catalog from public.af_portal_catalog;
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]') into items from (select id,module,title,body,kind,created_at from public.af_portal_items where client_id=p_client and visible and module=any(allowed) order by created_at desc limit 100) x;
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]') into requests from (select id,kind,module,item_id,body,state,reply,created_at from public.af_portal_requests where client_id=p_client and user_id=p_user order by created_at desc limit 100) x;
+ return jsonb_build_object('client',jsonb_build_object('id',c.id,'name',c.name),'role',m.role,'server_time',now(),'contract',case when k.id is null then null else jsonb_build_object('plan',k.plan,'starts_at',k.starts_at,'ends_at',k.ends_at,'renew_by',k.renew_by,'paid_until',k.paid_until,'state',k.state,'payment_basis',k.payment_basis,'renewal_deadline_passed',now()>k.renew_by) end,'catalog',catalog,'items',items,'requests',requests);
+end $$;
+create or replace function public.af_portal_contract_update(p_client uuid,p_contract uuid,p_paid timestamptz,p_state text) returns boolean language plpgsql security invoker set search_path=public as $$
+declare n int;
+begin
+ perform 1 from public.af_clients where id=p_client for update;
+ if not found then return false;end if;
+ update public.af_portal_contracts set paid_until=p_paid,state=p_state where client_id=p_client and id=p_contract and state<>'cancelled'
+ and (p_state='cancelled' or not exists(select 1 from public.af_portal_contracts other where other.client_id=p_client and other.id<>p_contract and other.state<>'cancelled' and other.starts_at<af_portal_contracts.ends_at and other.ends_at>af_portal_contracts.starts_at));
+ get diagnostics n=row_count;return n=1;
+end $$;
+revoke execute on function public.af_portal_snapshot(uuid,uuid),public.af_portal_contract_update(uuid,uuid,timestamptz,text) from public,anon,authenticated;
+grant execute on function public.af_portal_snapshot(uuid,uuid),public.af_portal_contract_update(uuid,uuid,timestamptz,text) to service_role;
+
 commit;
