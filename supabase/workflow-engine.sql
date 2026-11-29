@@ -44,8 +44,8 @@ begin
  insert into public.af_workflows(client_id,profile_version,objective,source_turn_id) values(p_client,p_version,p_objective,p_source) returning id into wid;
  for step in select value from jsonb_array_elements(p_steps||jsonb_build_array(jsonb_build_object('role','quality','brief','Independently audit all prior drafts, evidence, humanisation, scope and risks. Flag unresolved issues; never authorise external release.'))) loop
  role_name:=step->>'role';pos:=pos+1;
- if role_name not in ('operations','marketing','creative','social','sales','developer','finance','analytics','audience','quality') or role_name is null or length(coalesce(step->>'brief','')) not between 1 and 4000 or not public.af_service_entitled(p_client,role_name) or not exists(select 1 from public.af_client_agents where client_id=p_client and role=role_name and enabled) then raise exception 'Specialist unavailable';end if;
- insert into public.af_os_jobs(client_id,client,profile_version,role,brief) values(p_client,cname,p_version,role_name,jsonb_build_object('workflow_id',wid,'objective',p_objective,'brief',step->>'brief','draft_only',true)::text) returning id into jid;
+ if role_name not in ('operations','marketing','creative','social','sales','developer','finance','analytics','audience','advertising','quality') or role_name is null or length(coalesce(step->>'brief','')) not between 1 and 4000 or not public.af_service_entitled(p_client,role_name) or not exists(select 1 from public.af_client_agents where client_id=p_client and role=role_name and enabled) then raise exception 'Specialist unavailable';end if;
+ insert into public.af_os_jobs(client_id,client,profile_version,role,brief) values(p_client,cname,p_version,role_name,jsonb_build_object('schema','af-workflow-v1','workflow_id',wid,'objective',p_objective,'brief',step->>'brief','draft_only',true)::text) returning id into jid;
  insert into public.af_workflow_steps(client_id,workflow_id,job_id,position) values(p_client,wid,jid,pos);
  if role_name='quality' and pos=jsonb_array_length(p_steps)+1 then
   insert into public.af_workflow_dependencies select p_client,wid,pos,n from generate_series(1,pos-1) n;
