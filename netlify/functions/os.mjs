@@ -1,3 +1,4 @@
+import {portalAdminAction} from '../../lib/portal.mjs';
 import {audienceAction,validPersonaJob} from '../../lib/audience.mjs';
 import {cleanMarketBrief} from '../../public/global-advertising.js';
 import {websiteAction} from '../../lib/website.mjs';
@@ -21,8 +22,9 @@ export default async function(req){try{
  if(b.action==='login')return signIn(b);
  if(!await owner(req))return respond({error:'Unauthorized'},401);
  if(req.method==='POST'&&typeof b.action==='string'&&b.action.startsWith('director_'))return await directorAction(b,{db,respond,E});
- const client=await activeClient(db,req.method==='GET'?new URL(req.url).searchParams.get('client_id'):b.client_id,{allowInactive:req.method==='GET'});const tenant=scope(client.id);
+ const client=await activeClient(db,req.method==='GET'?new URL(req.url).searchParams.get('client_id'):b.client_id,{allowInactive:req.method==='GET'||(typeof b.action==='string'&&b.action.startsWith('portal_admin_'))});const tenant=scope(client.id);
  if(req.method==='GET'){const [jobs,ledger,metrics]=await Promise.all([db('af_os_jobs?'+tenant+'&order=created_at.desc&limit=200'),db('af_os_ledger?'+tenant+'&order=day.desc&limit=1000'),db('af_os_metrics?'+tenant+'&order=day.desc&limit=1000')]);return respond({jobs,ledger,metrics,aiReady:!!(E.OPENAI_API_KEY&&E.OPENAI_MODEL),dailyLimit:Number(E.AI_DAILY_LIMIT||3)})}
+ if(typeof b.action==='string'&&b.action.startsWith('portal_admin_'))return await portalAdminAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('governance_'))return await governanceAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('website_'))return await websiteAction(b,{db,respond,client,E});
  if(typeof b.action==='string'&&b.action.startsWith('audience_'))return await audienceAction(b,{db,respond,client});
