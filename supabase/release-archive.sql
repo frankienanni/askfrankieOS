@@ -23,7 +23,7 @@ declare q public.af_release_archive_queue%rowtype;
 begin
  select * into q from public.af_release_archive_queue where client_id=p_client and revision_id=p_revision and state='running' and drive_file_id=p_file for update;
  if not found or not exists(select 1 from public.af_release_revisions where client_id=p_client and id=p_revision and digest=p_digest) or not exists(select 1 from public.af_report_archives where client_id=p_client and drive_folder_id=q.drive_folder_id) then return false;end if;
- insert into public.af_release_archives(client_id,revision_id,receipt_ref,readback_digest) values(p_client,p_revision,'drive:'+p_file,p_digest);
+ insert into public.af_release_archives(client_id,revision_id,receipt_ref,readback_digest) values(p_client,p_revision,'drive:'||p_file,p_digest);
  update public.af_release_archive_queue set state='verified',updated_at=now() where client_id=p_client and revision_id=p_revision;
  return true;
 end $$;
@@ -50,7 +50,7 @@ begin
  select role into role_name from public.af_os_jobs where client_id=p_client and id=r.job_id;
  if not (case role_name when 'creative' then p_module='creative' when 'social' then p_module='social' when 'audience' then p_module='audience' when 'advertising' then p_module='advertising' when 'analytics' then p_module='analytics' when 'marketing' then p_module in ('social','advertising','seo','strategy') when 'sales' then p_module in ('crm','retention') when 'developer' then p_module in ('website','commerce','integrations') else false end) then raise exception 'Module mismatch';end if;
  if not exists(select 1 from public.af_portal_contracts k where k.client_id=p_client and k.state='active' and now()>=k.starts_at and now()<k.ends_at and now()<k.paid_until and p_module=any(k.modules)) then raise exception 'Module not active';end if;
- insert into public.af_portal_items(client_id,module,kind,title,body,release_ref) values(p_client,p_module,'deliverable',p_title,r.output,'release:'+r.id) returning id into jid;
+ insert into public.af_portal_items(client_id,module,kind,title,body,release_ref) values(p_client,p_module,'deliverable',p_title,r.output,'release:'||r.id::text) returning id into jid;
  insert into public.af_release_portal_links values(p_client,p_revision,jid);
  return jid;
 end $$;
