@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CHANNELS,DISCOVERY_GROUPS,DISCOVERY_COUNT,GLOBAL_AD_POLICY,cleanMarketBrief,globalAdInstructions} from '../public/global-advertising.js';
+import {instructions} from '../lib/logic.mjs';
+import {DIRECTOR_INSTRUCTIONS} from '../lib/director.mjs';
+const brief={schema:'af-global-ad-v1',channel:'search',platform:'New local search network',country:'JP',advertiserCountry:'MT',locale:'ja-JP',currency:'JPY',objective:'Qualified enquiries',audience:'Local businesses',constraints:'No spending',evidence:'Research required'};
+test('open registry and worldwide market briefs',()=>{assert.equal(DISCOVERY_COUNT,173);assert.equal(Object.keys(CHANNELS).length,26);assert.equal(DISCOVERY_GROUPS.length,19);for(const [country,locale,currency] of [['CN','zh-Hans-CN','CNY'],['SA','ar-SA','SAR'],['IN','hi-IN','INR'],['BR','pt-BR','BRL'],['KE','sw-KE','KES'],['KR','ko-KR','KRW']])assert.equal(cleanMarketBrief({...brief,country,locale,currency}).locale,locale);assert.throws(()=>cleanMarketBrief({...brief,locale:'invalid_locale'}));assert.throws(()=>cleanMarketBrief({...brief,country:'abc'}));assert.throws(()=>cleanMarketBrief({...brief,channel:'unknown'}));assert.equal(cleanMarketBrief(brief).platform,brief.platform)});
+test('advertising and director prompts require evidence, local QA and lawful eligibility',()=>{assert.ok(DIRECTOR_INSTRUCTIONS.includes(GLOBAL_AD_POLICY));assert.ok(instructions('advertising',JSON.stringify(brief),'Fixture').includes(GLOBAL_AD_POLICY));assert.match(globalAdInstructions(brief),/Do not execute/);assert.match(GLOBAL_AD_POLICY,/No bypass/);});
