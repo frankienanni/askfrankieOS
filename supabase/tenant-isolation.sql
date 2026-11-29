@@ -28,6 +28,8 @@ end $$;
 -- Replace legacy identity keys with tenant keys. Fail rather than merge collisions.
 alter table public.af_campaign_versions drop constraint if exists af_campaign_versions_pkey;
 alter table public.af_campaign_versions add primary key(client_id,campaign);
+alter table public.af_os_metrics drop constraint if exists af_os_metrics_client_day_channel_key;
+create unique index if not exists af_os_metrics_tenant_day_channel on public.af_os_metrics(client_id,day,channel);
 alter table public.af_social_events drop constraint if exists af_social_events_client_channel_source_ref_event_key;
 create unique index if not exists af_social_events_tenant_source on public.af_social_events(client_id,channel,source_ref,event);
 alter table public.af_os_jobs add column if not exists profile_version int;
@@ -51,6 +53,19 @@ revoke execute on function public.af_campaign_register_v2(uuid,text,jsonb) from 
 grant execute on function public.af_campaign_register_v2(uuid,text,jsonb) to service_role;
 -- Do not run external publication before independent QA and verified backup are implemented.
 revoke execute on function public.af_social_claim() from service_role;
+-- Inventory existing external asset references without claiming bytes have been copied.
+create table if not exists public.af_asset_import_inventory(
+ client_id uuid not null references public.af_clients(id),
+ source_work_id uuid not null references public.af_social_work(id),
+ source_url text not null,
+ state text not null default 'pending' check(state in ('pending','imported','unavailable')),
+ primary key(client_id,source_work_id)
+);
+alter table public.af_asset_import_inventory enable row level security;
+revoke all on public.af_asset_import_inventory from public,anon,authenticated;
+grant select,insert,update on public.af_asset_import_inventory to service_role;
+insert into public.af_asset_import_inventory(client_id,source_work_id,source_url)
+ select client_id,id,payload->>'media_url' from public.af_social_work where coalesce(payload->>'media_url','')<>'' on conflict do nothing;
 -- Private asset storage. Object names are derived from tenant and asset UUID, never supplied by browser.
 insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing;
 update storage.buckets set public=false where id='af-client-assets';
