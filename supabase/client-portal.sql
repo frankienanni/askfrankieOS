@@ -127,4 +127,18 @@ end $$;
 revoke execute on function public.af_portal_snapshot(uuid,uuid),public.af_portal_contract_update(uuid,uuid,timestamptz,text) from public,anon,authenticated;
 grant execute on function public.af_portal_snapshot(uuid,uuid),public.af_portal_contract_update(uuid,uuid,timestamptz,text) to service_role;
 
+-- Corporate-only overview; no internal details returned through the client endpoint.
+create or replace function public.af_portal_overview() returns jsonb language sql stable security invoker set search_path=public as $$
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.client_no),'[]') from (
+ select c.id as client_id,c.client_no,c.name,c.status,k.plan,k.state as contract_state,k.starts_at,k.ends_at,k.renew_by,k.paid_until,
+ case when k.id is null then 'no_contract' when c.status<>'active' or k.state<>'active' then 'suspended' when now()<k.starts_at then 'scheduled' when now()>=k.ends_at then 'expired' when now()>=k.paid_until then 'payment_due' else 'active' end as access_state,
+ case when k.renew_by is null then null else ceil(extract(epoch from (k.renew_by-now()))/86400)::int end as renewal_days,
+ (select count(*) from public.af_portal_requests q where q.client_id=c.id and q.state in ('open','reviewing')) as open_requests,
+ (select count(*) from public.af_portal_requests q where q.client_id=c.id and q.kind in ('renewal','upgrade') and q.state in ('open','reviewing')) as commercial_requests
+ from public.af_clients c left join lateral (select * from public.af_portal_contracts where client_id=c.id and state<>'cancelled' order by (now()>=starts_at and now()<ends_at) desc,(starts_at<=now()) desc,case when starts_at<=now() then starts_at end desc,starts_at asc limit 1) k on true
+ order by c.client_no limit 1000) x;
+$$;
+revoke execute on function public.af_portal_overview() from public,anon,authenticated;
+grant execute on function public.af_portal_overview() to service_role;
+
 commit;
