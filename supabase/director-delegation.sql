@@ -2,7 +2,7 @@ begin;
 -- Standing, explicit delegation: only a completed current Director turn, once, within approved roles.
 create table public.af_delegation_mandates(
  client_id uuid primary key references public.af_clients(id),enabled boolean not null default false,
- roles text[] not null check(cardinality(roles) between 1 and 9),
+ roles text[] not null check(cardinality(roles) between 1 and 10),
  max_steps int not null check(max_steps between 1 and 7),expires_at timestamptz not null,
  evidence_ref text not null check(length(evidence_ref) between 1 and 500)
 );
