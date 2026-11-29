@@ -54,3 +54,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f supabase/client-reports.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/reporting-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/corporate-governance.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/governance-checks.sql
