@@ -32,7 +32,7 @@ grant select,insert,update on public.af_client_tasks to service_role;
 create or replace function public.af_client_init_team(p_client uuid)
 returns void language sql security invoker set search_path=public as $$
  insert into public.af_client_agents(client_id,role)
- select p_client,role from unnest(array['director','strategy','market_research','marketing','creative','copywriter','media','social','instagram','facebook','tiktok','youtube','linkedin','threads','x','pinterest','advertising','business_development','sales','crm','developer','seo','analytics','finance','quality','compliance','humanisation','backup']) as roles(role)
+ select p_client,role from unnest(array['director','operations','strategy','market_research','marketing','creative','copywriter','media','social','instagram','facebook','tiktok','youtube','linkedin','threads','x','pinterest','advertising','business_development','sales','crm','developer','seo','analytics','finance','quality','compliance','humanisation','backup']) as roles(role)
  on conflict do nothing;
 $$;
 select public.af_client_init_team(id) from public.af_clients;
