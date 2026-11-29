@@ -25,7 +25,7 @@ create table if not exists public.af_governance_events(
 );
 create table if not exists public.af_client_operating_records(
  id uuid primary key default gen_random_uuid(),client_id uuid not null references public.af_clients(id),
- category text not null check(category in ('commercial_intelligence','business_development','client_success','finance','security','compliance','resources','experiment','reputation','innovation','audit','agent_evaluation','continuity','onboarding','offboarding','portal')),
+ category text not null check(category in ('commercial_intelligence','business_development','client_success','finance','security','compliance','resources','experiment','reputation','innovation','audit','agent_evaluation','continuity','onboarding','offboarding','portal','staffing','handover')),
  title text not null check(length(title) between 1 and 200),
  evidence jsonb not null check(jsonb_typeof(evidence)='object'),
  created_at timestamptz not null default now()
