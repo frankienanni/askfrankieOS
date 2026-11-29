@@ -33,4 +33,6 @@ begin
  update public.af_portal_members set enabled=false where client_id=a and user_id=u;
  if public.af_portal_snapshot(u,a) is not null then raise exception 'Revocation failed';end if;
  if has_table_privilege('authenticated','public.af_portal_items','SELECT') or has_function_privilege('authenticated','public.af_portal_snapshot(uuid,uuid)','EXECUTE') then raise exception 'Direct access leaked';end if;
+ if not exists(select 1 from jsonb_array_elements(public.af_portal_overview()) x where x->>'client_id'=a::text and x->>'access_state'='suspended' and (x->>'commercial_requests')::int=2) then raise exception 'Founder overview incorrect';end if;
+ if has_function_privilege('authenticated','public.af_portal_overview()','EXECUTE') then raise exception 'Corporate overview leaked';end if;
 end $$;
