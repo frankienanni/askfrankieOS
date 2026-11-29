@@ -89,6 +89,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/session-controls.sql
           psql -v ON_ERROR_STOP=1 -f supabase/portal-decisions.sql
           psql -v ON_ERROR_STOP=1 -f supabase/finance-reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/market-feed.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/solo-operations-checks.sql
           # Actual isolated database dump and restore; no production credentials.
           # Match client binaries to the PostgreSQL 16 service version.
