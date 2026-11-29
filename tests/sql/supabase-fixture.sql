@@ -9,3 +9,7 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon,authenticated,service_role;
 grant select,insert,update,delete on storage.objects to anon,authenticated,service_role;
 create policy intentionally_broad_fixture on storage.objects for all to authenticated using(true) with check(true);
+
+-- Auth user identities only; real Supabase authentication is tested separately in staging.
+create schema auth;
+create table auth.users(id uuid primary key);
