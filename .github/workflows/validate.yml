@@ -86,8 +86,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/market-signals.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/consolidation-checks.sql
           # Actual isolated database dump and restore; no production credentials.
-          pg_dump --format=custom --file=/tmp/askfrankie-fixture.dump
+          # Match client binaries to the PostgreSQL 16 service version.
+          PG_CONTAINER=${{ job.services.postgres.id }}
+          docker exec "$PG_CONTAINER" pg_dump -U postgres -d askfrankie_test --format=custom > /tmp/askfrankie-fixture.dump
           createdb askfrankie_restore
-          pg_restore --exit-on-error --dbname=askfrankie_restore /tmp/askfrankie-fixture.dump
+          docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error --dbname=askfrankie_restore < /tmp/askfrankie-fixture.dump
           psql -v ON_ERROR_STOP=1 -d askfrankie_restore -c "select count(*) from public.af_release_revisions"
           test "$(psql -Atc 'select count(*) from public.af_client_reports')" = "$(psql -d askfrankie_restore -Atc 'select count(*) from public.af_client_reports')"
