@@ -19,6 +19,15 @@ begin
  insert into public.af_cdp_cost_coverage values(c,today-1,today,'Fixture coverage');
  d:=public.af_cdp_attribution(c,today-1,today,'first',30);
  if (select (x->>'cpftd')::numeric from jsonb_array_elements(d->'rows') x where x->>'channel'='search') is distinct from 100::numeric then raise exception 'CPFTD calculation failed';end if;
+ insert into public.af_cdp_campaign_languages(client_id,channel,campaign,locale,evidence_ref) values(c,'search','fixture','it-IT','Fixture language');
+ if (select (x->>'cpftd')::numeric from jsonb_array_elements(public.af_cdp_campaign_language_report(c,today-1,today,'first',30)) x where x->>'locale'='it-IT') is distinct from 100::numeric then raise exception 'Campaign language CPA wrong';end if;
+ if (public.af_cdp_repeat_cohort(c,today-1,today,30)->>'mature_acquisitions')::int<>0 then raise exception 'Immature cohort counted';end if;
+ insert into public.af_cdp_customers(client_id,account_key) values(c,repeat('2',64));
+ if not public.af_cdp_conversion(c,repeat('2',64),repeat('3',64),'first_payment',now()-interval '40 days',50,50,'Fixture historical first') then raise exception 'Historical first refused';end if;
+ if not public.af_cdp_conversion(c,repeat('2',64),repeat('4',64),'repeat_payment',now()-interval '20 days',20,20,'Fixture historical repeat') then raise exception 'Historical repeat refused';end if;
+ if (public.af_cdp_repeat_cohort(c,today-41,today-39,30)->>'observed_repeat_rate')::numeric<>1 then raise exception 'Mature repeat cohort wrong';end if;
+ insert into public.af_cdp_experiment_evidence(client_id,experiment_key,objective,period_start,period_end,treatment_n,control_n,treatment_conversions,control_conversions,randomized_attested,complete_attested,method_ref) values(c,'fixture','Synthetic',today-2,today-1,100,100,20,10,false,false,'fixture');
+ if has_table_privilege('authenticated','public.af_cdp_experiment_evidence','SELECT') then raise exception 'Experiment privilege leak';end if;
  insert into public.af_cdp_costs values(c,repeat('6',64),today,'search','fixture','service',50,'Fixture');
  if exists(select 1 from public.af_cdp_cost_coverage where client_id=c) then raise exception 'Stale coverage retained';end if;
  if not public.af_cdp_withdraw(c,t) then raise exception 'Withdrawal failed';end if;
