@@ -195,4 +195,26 @@ create or replace function public.af_cdp_lifecycle_summary(p_client uuid,p_start
 $$;
 revoke execute on function public.af_cdp_lifecycle_summary(uuid,date,date) from public,anon,authenticated;
 grant execute on function public.af_cdp_lifecycle_summary(uuid,date,date) to service_role;
+-- Private founder view; no credential hashes, browser tokens or raw feedback text.
+create or replace function public.af_cdp_customer_overview(p_client uuid,p_offset integer) returns jsonb language sql stable security invoker set search_path=public as $$
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc,x.id),'[]'::jsonb) from (
+ select c.id,c.created_at,c.status,c.marketing_suppressed,
+ case when v.id is not null then coalesce(c.preferred_locale,v.selected_locale,v.browser_locale) end locale,
+ case when v.id is null then 'no_current_permission' when c.preferred_locale is not null then 'declared' when v.selected_locale is not null then 'site_selection' when v.browser_locale is not null then 'browser_preference' else 'unknown' end locale_source,
+ coalesce(s.label,'unknown') recent_sentiment,s.occurred_at sentiment_observed_at,
+ (select min(occurred_at) from public.af_cdp_conversions e where e.client_id=c.client_id and e.customer_id=c.id and e.kind in ('ftd','first_payment')) first_acquisition_at,
+ (select count(*) from public.af_cdp_conversions e where e.client_id=c.client_id and e.customer_id=c.id and e.kind in ('repeat_payment','reactivation')) subsequent_payment_events
+ from public.af_cdp_customers c left join lateral(select id,selected_locale,browser_locale from public.af_cdp_visitors v where v.client_id=c.client_id and v.customer_id=c.id and v.personalization and v.expires_at>now() order by v.consented_at desc,v.id limit 1) v on true
+ left join lateral(select label,occurred_at from public.af_cdp_sentiment s where s.client_id=c.client_id and s.customer_id=c.id and v.id is not null and s.occurred_at>=now()-interval '90 days' order by occurred_at desc,event_key limit 1) s on true
+ where c.client_id=p_client order by c.created_at desc,c.id limit 100 offset greatest(0,least(p_offset,100000))) x;
+$$;
+-- Any added/deleted cost invalidates a prior attestation covering that day.
+create or replace function public.af_cdp_cost_changed() returns trigger language plpgsql security invoker set search_path=public as $$
+begin
+ if tg_op='DELETE' then delete from public.af_cdp_cost_coverage where client_id=old.client_id and old.day between period_start and period_end;return old;end if;
+ delete from public.af_cdp_cost_coverage where client_id=new.client_id and new.day between period_start and period_end;return new;
+end $$;
+create trigger af_cdp_cost_changed after insert or delete on public.af_cdp_costs for each row execute function public.af_cdp_cost_changed();
+revoke execute on function public.af_cdp_customer_overview(uuid,integer),public.af_cdp_cost_changed() from public,anon,authenticated;
+grant execute on function public.af_cdp_customer_overview(uuid,integer),public.af_cdp_cost_changed() to service_role;
 commit;
