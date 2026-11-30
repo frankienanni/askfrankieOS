@@ -61,4 +61,20 @@ begin
 end $$;
 revoke execute on function public.af_model_route(uuid,uuid,text,text[],boolean),public.af_continuity_sweep() from public,anon,authenticated;
 grant execute on function public.af_model_route(uuid,uuid,text,text[],boolean),public.af_continuity_sweep() to service_role;
+-- Observed operational outcomes, not a causal measure of agent quality.
+create or replace function public.af_agent_performance(p_client uuid) returns jsonb language sql stable security invoker set search_path=public as $$
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.role,x.model),'[]'::jsonb) from (
+ select j.role,coalesce(r.model,'unrecorded') model,count(*) jobs,
+ count(*) filter(where j.status='approved') approved,
+ count(*) filter(where j.status='rejected') rejected,
+ count(*) filter(where j.status='failed') failed,
+ count(*) filter(where j.status in ('pending','running','review')) open,
+ count(*) filter(where j.status in ('approved','rejected')) reviewed,
+ coalesce(sum(case when jsonb_typeof(j.usage->'total_tokens')='number' then (j.usage->>'total_tokens')::numeric else 0 end),0) recorded_tokens,
+ count(*) filter(where jsonb_typeof(j.usage->'total_tokens')='number') jobs_with_token_evidence
+ from public.af_os_jobs j left join public.af_model_route_receipts r on r.client_id=j.client_id and r.job_id=j.id
+ where j.client_id=p_client and j.created_at>=now()-interval '30 days' group by j.role,coalesce(r.model,'unrecorded')) x;
+$$;
+revoke execute on function public.af_agent_performance(uuid) from public,anon,authenticated;
+grant execute on function public.af_agent_performance(uuid) to service_role;
 commit;
