@@ -106,4 +106,76 @@ begin
 end $$;
 revoke execute on function public.af_cdp_link(uuid,text,text),public.af_cdp_touch(uuid,text,text,text,text,text,text,timestamptz),public.af_cdp_status(uuid,uuid,text,boolean,text),public.af_cdp_expire() from public,anon,authenticated;
 grant execute on function public.af_cdp_link(uuid,text,text),public.af_cdp_touch(uuid,text,text,text,text,text,text,timestamptz),public.af_cdp_status(uuid,uuid,text,boolean,text),public.af_cdp_expire() to service_role;
+-- Only source systems with verified server identity may assert economic events.
+create or replace function public.af_cdp_conversion(p_client uuid,p_account text,p_event text,p_kind text,p_at timestamptz,p_amount numeric,p_revenue numeric,p_ref text) returns boolean language plpgsql security invoker set search_path=public as $$
+declare c uuid;
+begin
+ if p_at is null or p_at>now() or p_amount is null or p_revenue is null or p_amount<0 or p_revenue<0 or p_amount<>round(p_amount,2) or p_revenue<>round(p_revenue,2) or (p_kind in ('first_payment','ftd','repeat_payment','reactivation') and p_amount<=0) or (p_kind in ('ftd','refund') and p_revenue<>0) then return false;end if;
+ select id into c from public.af_cdp_customers where client_id=p_client and account_key=p_account for update;
+ if not found then return false;end if;
+ insert into public.af_cdp_conversions(client_id,customer_id,event_key,kind,occurred_at,amount_eur,revenue_eur,source_ref) values(p_client,c,p_event,p_kind,p_at,p_amount,p_revenue,p_ref) on conflict do nothing;
+ return exists(select 1 from public.af_cdp_conversions where client_id=p_client and event_key=p_event and customer_id=c and kind=p_kind and occurred_at=p_at and amount_eur=p_amount and revenue_eur=p_revenue and source_ref=p_ref);
+end $$;
+create or replace function public.af_cdp_feedback(p_client uuid,p_account text,p_event text,p_label text,p_source text,p_locale text,p_ref text,p_at timestamptz) returns boolean language plpgsql security invoker set search_path=public as $$
+declare c uuid;
+begin
+ select id into c from public.af_cdp_customers where client_id=p_client and account_key=p_account for update;
+ if not found or p_at is null or p_at>now() or p_at<now()-interval '180 days' or not exists(select 1 from public.af_cdp_visitors where client_id=p_client and customer_id=c and personalization and expires_at>now() and consented_at<=p_at) then return false;end if;
+ insert into public.af_cdp_sentiment(client_id,customer_id,event_key,label,source_kind,locale,source_ref,occurred_at) values(p_client,c,p_event,p_label,p_source,p_locale,p_ref,p_at) on conflict do nothing;
+ return exists(select 1 from public.af_cdp_sentiment where client_id=p_client and customer_id=c and event_key=p_event and label=p_label and source_kind=p_source and locale is not distinct from p_locale and source_ref=p_ref and occurred_at=p_at);
+end $$;
+-- Withdrawal is account-wide for the authenticated account associated with this token.
+-- Delete every linked browser identifier; do not silently regenerate it.
+create or replace function public.af_cdp_withdraw(p_client uuid,p_token text) returns boolean language plpgsql security invoker set search_path=public as $$
+declare c uuid;
+begin
+ select customer_id into c from public.af_cdp_visitors where client_id=p_client and token_hash=p_token;
+ if not found then return true;end if;
+ if c is null then delete from public.af_cdp_visitors where client_id=p_client and token_hash=p_token;
+ else
+ perform 1 from public.af_cdp_customers where client_id=p_client and id=c for update;
+ delete from public.af_cdp_visitors where client_id=p_client and customer_id=c;
+ delete from public.af_cdp_sentiment where client_id=p_client and customer_id=c;
+ update public.af_cdp_customers set marketing_suppressed=true,preferred_locale=null where client_id=p_client and id=c;
+ end if;
+ return true;
+end $$;
+-- Consented touch attribution is recalculated, not an immutable causal claim.
+-- Spend must be explicitly complete for the selected period before CPA is displayed.
+create table public.af_cdp_cost_coverage(
+ client_id uuid not null references public.af_clients(id),period_start date not null,period_end date not null,
+ evidence_ref text not null check(length(evidence_ref) between 1 and 200),primary key(client_id,period_start,period_end),
+ check(period_end>=period_start and period_end-period_start<=365)
+);
+alter table public.af_cdp_cost_coverage enable row level security;
+revoke all on public.af_cdp_cost_coverage from public,anon,authenticated,service_role;
+grant select,insert,delete on public.af_cdp_cost_coverage to service_role;
+create or replace function public.af_cdp_attribution(p_client uuid,p_start date,p_end date,p_model text,p_window integer) returns jsonb language sql stable security invoker set search_path=public as $$
+ with params as (select p_start::timestamp at time zone 'UTC' as lo,(p_end+1)::timestamp at time zone 'UTC' as hi where p_end>=p_start and p_end-p_start<=365 and p_window between 1 and 90 and p_model in ('first','last','linear','position')),
+ conv as (select c.* from public.af_cdp_conversions c,params where c.client_id=p_client and c.occurred_at>=lo and c.occurred_at<hi and c.kind in ('first_payment','ftd')),
+ ranked as (select c.event_key,c.kind,c.revenue_eur,t.channel,t.campaign,
+ row_number() over(partition by c.event_key order by t.occurred_at,t.event_key) rn,count(t.event_key) over(partition by c.event_key) n
+ from conv c left join lateral (select t.* from public.af_cdp_touches t join public.af_cdp_visitors v on v.client_id=t.client_id and v.id=t.visitor_id where t.client_id=c.client_id and v.customer_id=c.customer_id and v.analytics and v.expires_at>now() and v.linked_at<=c.recorded_at and t.occurred_at<=c.occurred_at and t.occurred_at>=c.occurred_at-make_interval(days=>p_window)) t on true),
+ weighted as (select *,case when n<=1 then 1::numeric when p_model='first' then case when rn=1 then 1 else 0 end when p_model='last' then case when rn=n then 1 else 0 end when p_model='linear' then 1::numeric/n when n=2 then 0.5 when rn=1 or rn=n then 0.4 else 0.2/(n-2) end weight from ranked),
+ credits as (select coalesce(channel,'unattributed') channel,coalesce(campaign,'unattributed') campaign,sum(weight) acquisitions,sum(weight) filter(where kind='ftd') ftd,sum(weight*revenue_eur) revenue from weighted group by 1,2),
+ costs as (select c.channel,c.campaign,sum(c.amount_eur) total_cost,coalesce(sum(c.amount_eur) filter(where category='media'),0) media from public.af_cdp_costs c,params where c.client_id=p_client and c.day between p_start and p_end group by 1,2),
+ coverage as (select exists(select 1 from public.af_cdp_cost_coverage where client_id=p_client and period_start=p_start and period_end=p_end) complete),
+ groups as (select coalesce(a.channel,b.channel) channel,coalesce(a.campaign,b.campaign) campaign,coalesce(a.acquisitions,0) acquisitions,coalesce(a.ftd,0) ftd,coalesce(a.revenue,0) attributed_first_revenue,b.media,b.total_cost,
+ case when (select complete from coverage) and b.media is not null and a.acquisitions>0 then b.media/a.acquisitions end cpa,
+ case when (select complete from coverage) and b.media is not null and a.ftd>0 then b.media/a.ftd end cpftd,
+ case when (select complete from coverage) and b.total_cost is not null and a.acquisitions>0 then b.total_cost/a.acquisitions end cac,
+ case when (select complete from coverage) and b.media>0 then a.revenue/b.media end first_revenue_roas
+ from credits a full join costs b using(channel,campaign))
+ select jsonb_build_object('model',p_model,'window_days',p_window,'cost_coverage_attested',(select complete from coverage),'first_acquisitions',(select count(*) from conv),'ftd',(select count(*) from conv where kind='ftd'),'rows',coalesce((select jsonb_agg(to_jsonb(g) order by channel,campaign) from groups g),'[]'::jsonb),'scope','UTC period conversion counts vs spend in same period; consent-limited attribution, not incremental lift; deposits excluded from revenue');
+$$;
+-- Language cohort output is aggregate only and minimum ten distinct customers.
+create or replace function public.af_cdp_language_cohorts(p_client uuid) returns jsonb language sql stable security invoker set search_path=public as $$
+ with eligible as (select c.id,c.status,coalesce(c.preferred_locale,v.selected_locale,v.browser_locale,'unknown') locale
+ from public.af_cdp_customers c join lateral(select selected_locale,browser_locale from public.af_cdp_visitors v where v.client_id=c.client_id and v.customer_id=c.id and v.personalization and v.expires_at>now() order by v.consented_at desc,v.id limit 1) v on true
+ where c.client_id=p_client and not c.marketing_suppressed),
+ g as (select locale,count(*) customers,count(*) filter(where status in ('active','reactivated','loyal')) active from eligible group by locale having count(*)>=10)
+ select coalesce(jsonb_agg(to_jsonb(g) order by locale),'[]'::jsonb) from g;
+$$;
+revoke execute on function public.af_cdp_conversion(uuid,text,text,text,timestamptz,numeric,numeric,text),public.af_cdp_feedback(uuid,text,text,text,text,text,text,timestamptz),public.af_cdp_withdraw(uuid,text),public.af_cdp_attribution(uuid,date,date,text,integer),public.af_cdp_language_cohorts(uuid) from public,anon,authenticated;
+grant execute on function public.af_cdp_conversion(uuid,text,text,text,timestamptz,numeric,numeric,text),public.af_cdp_feedback(uuid,text,text,text,text,text,text,timestamptz),public.af_cdp_withdraw(uuid,text),public.af_cdp_attribution(uuid,date,date,text,integer),public.af_cdp_language_cohorts(uuid) to service_role;
 commit;
