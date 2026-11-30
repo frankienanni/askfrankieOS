@@ -28,7 +28,7 @@ begin
  insert into public.af_portal_kpi_snapshots(client_id,module,period_start,period_end,metric,unit,value,source_label,evidence_ref,visible)
  select p_client,'analytics',p_start,p_end,x.metric,x.unit,x.value,'Recorded Customer 360 snapshot; completeness requires review','CDP snapshot / UTC period',false
  from (values('Recorded first paying accounts','count',(d->'period_conversions'->>'first_payments')::numeric),('Recorded FTD','count',(d->'period_conversions'->>'ftd')::numeric),('Recorded period CPA','EUR',(d->>'period_cpa')::numeric),('Recorded period CPFTD','EUR',(d->>'period_cpftd')::numeric),('Recorded period acquisition CAC','EUR',(d->>'period_cac')::numeric)) x(metric,unit,value)
- where x.value is not null and (x.unit<>'count' or x.value>=10)
+ where x.value is not null and case when x.metric in ('Recorded FTD','Recorded period CPFTD') then (d->'period_conversions'->>'ftd')::numeric>=10 when x.metric='Recorded first paying accounts' then (d->'period_conversions'->>'first_payments')::numeric>=10 else ((d->'period_conversions'->>'first_payments')::numeric+(d->'period_conversions'->>'ftd')::numeric)>=10 end
  on conflict(client_id,module,period_start,period_end,metric) do nothing;
  get diagnostics n=row_count;return n;
 end $$;
@@ -45,4 +45,32 @@ create trigger af_cdp_stale_cost after insert or delete on public.af_cdp_costs f
 create trigger af_cdp_stale_conversion after insert or delete on public.af_cdp_conversions for each row execute function public.af_cdp_hide_stale_portal();
 revoke execute on function public.af_cdp_crm_link(uuid,uuid,text,text),public.af_cdp_prepare_portal(uuid,date,date),public.af_cdp_hide_stale_portal() from public,anon,authenticated;
 grant execute on function public.af_cdp_crm_link(uuid,uuid,text,text),public.af_cdp_prepare_portal(uuid,date,date),public.af_cdp_hide_stale_portal() to service_role;
+-- Recheck current data at release time, including coverage and minimum sample size.
+create or replace function public.af_cdp_portal_snapshot_valid(p_client uuid,p_id uuid) returns boolean language plpgsql stable security invoker set search_path=public as $$
+declare s public.af_portal_kpi_snapshots%rowtype; d jsonb; v numeric; den numeric;
+begin
+ select * into s from public.af_portal_kpi_snapshots where client_id=p_client and id=p_id;
+ if not found then return false;end if;
+ if s.evidence_ref<>'CDP snapshot / UTC period' then return true;end if;
+ d:=public.af_cdp_lifecycle_summary(p_client,s.period_start,s.period_end);
+ case s.metric
+ when 'Recorded first paying accounts' then den:=(d->'period_conversions'->>'first_payments')::numeric;v:=den;
+ when 'Recorded FTD' then den:=(d->'period_conversions'->>'ftd')::numeric;v:=den;
+ when 'Recorded period CPFTD' then den:=(d->'period_conversions'->>'ftd')::numeric;v:=(d->>'period_cpftd')::numeric;
+ when 'Recorded period CPA' then den:=(d->'period_conversions'->>'first_payments')::numeric+(d->'period_conversions'->>'ftd')::numeric;v:=(d->>'period_cpa')::numeric;
+ when 'Recorded period acquisition CAC' then den:=(d->'period_conversions'->>'first_payments')::numeric+(d->'period_conversions'->>'ftd')::numeric;v:=(d->>'period_cac')::numeric;
+ else return false;end case;
+ return coalesce(den>=10 and round(v,4)=s.value,false);
+end $$;
+create or replace function public.af_cdp_portal_guard() returns trigger language plpgsql security invoker set search_path=public as $$
+begin
+ if new.visible and new.evidence_ref='CDP snapshot / UTC period' then
+ if tg_op='INSERT' then raise exception 'CDP snapshots must be reviewed before release';end if;
+ if not public.af_cdp_portal_snapshot_valid(new.client_id,new.id) then raise exception 'CDP snapshot stale';end if;
+ end if;
+ return new;
+end $$;
+create trigger af_cdp_portal_guard before insert or update of visible on public.af_portal_kpi_snapshots for each row execute function public.af_cdp_portal_guard();
+revoke execute on function public.af_cdp_portal_snapshot_valid(uuid,uuid),public.af_cdp_portal_guard() from public,anon,authenticated;
+grant execute on function public.af_cdp_portal_snapshot_valid(uuid,uuid),public.af_cdp_portal_guard() to service_role;
 commit;
