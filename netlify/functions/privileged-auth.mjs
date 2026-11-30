@@ -1,5 +1,5 @@
-import {isFounder} from './founder-auth.mjs';
-import {sessionAllowed,verifiedClaims} from './session-controls.mjs';
+import {isFounder} from '../../lib/founder-auth.mjs';
+import {sessionAllowed,verifiedClaims} from '../../lib/session-controls.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v);
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 export async function privilegedAuth(req,{env=process.env,fetcher=fetch}={}){
