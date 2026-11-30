@@ -219,7 +219,6 @@ begin
  if tg_op='DELETE' then delete from public.af_cdp_cost_coverage where client_id=old.client_id and old.day between period_start and period_end;return old;end if;
  delete from public.af_cdp_cost_coverage where client_id=new.client_id and new.day between period_start and period_end;return new;
 end $$;
-create trigger af_cdp_cost_changed after insert or delete on public.af_cdp_costs for each row execute function public.af_cdp_cost_changed();
 revoke execute on function public.af_cdp_customer_overview(uuid,integer),public.af_cdp_cost_changed() from public,anon,authenticated;
 grant execute on function public.af_cdp_customer_overview(uuid,integer),public.af_cdp_cost_changed() to service_role;
 -- Any later cost change invalidates prior completeness attestations for affected periods.
