@@ -52,4 +52,15 @@ begin
 end $$;
 revoke execute on function public.af_cdp_save_needs(uuid,text,text,text,text,text,text,text,text),public.af_cdp_delete_needs(uuid,text),public.af_cdp_needs_report(uuid),public.af_cdp_expire_needs() from public,anon,authenticated;
 grant execute on function public.af_cdp_save_needs(uuid,text,text,text,text,text,text,text,text),public.af_cdp_delete_needs(uuid,text),public.af_cdp_needs_report(uuid),public.af_cdp_expire_needs() to service_role;
+-- One account at a time for authorized human service review; no bulk export or identifiers in the response.
+create or replace function public.af_cdp_customer_needs(p_client uuid,p_customer uuid) returns jsonb language sql stable security invoker set search_path=public as $$
+ select to_jsonb(x) from (
+ select d.interest,d.goal,d.budget_band,d.barrier,d.recorded_at,d.expires_at,'customer_declared'::text as source
+ from public.af_cdp_declared_needs d join public.af_cdp_visitors v on v.client_id=d.client_id and v.id=d.visitor_id
+ join public.af_cdp_customers c on c.client_id=v.client_id and c.id=v.customer_id
+ where c.client_id=p_client and c.id=p_customer and v.personalization and v.expires_at>now() and d.expires_at>now() and not c.marketing_suppressed
+ order by d.recorded_at desc,v.id limit 1) x;
+$$;
+revoke execute on function public.af_cdp_customer_needs(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.af_cdp_customer_needs(uuid,uuid) to service_role;
 commit;
