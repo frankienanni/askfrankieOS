@@ -1,3 +1,4 @@
+import {cdpAction} from '../../lib/customer-360.mjs';
 import {competitorAction} from '../../lib/competitor-watch.mjs';
 import {listeningAction} from '../../lib/listening-costs.mjs';
 import {articleAction} from '../../lib/article-bridge.mjs';
