@@ -12,5 +12,5 @@ const a=await fetch(E.SUPABASE_URL+'/auth/v1/user',{headers:{apikey:E.SUPABASE_A
 if(!await sessionAllowed(token,user,E,fetch,{privileged:true}))return reply({error:'Session unavailable or additional authentication required'},401);
 const m=(await db('af_staff_members?user_id=eq.'+encodeURIComponent(user.id)+'&enabled=eq.true'))[0];if(!m)return reply({error:'Unauthorized'},401);
 if(!await db('rpc/af_portal_admit','POST',{p_user:user.id}))return reply({error:'Too many requests'},429);
-if(b.action==='login'){const assignments=await db('af_staff_clients?user_id=eq.'+encodeURIComponent(user.id)+'&select=client_id&limit=100');return reply({token:token.slice(7),clients:assignments.map(x=>x.client_id),role:m.role})}
+if(['login','session_info'].includes(b.action)){const assignments=await db('af_staff_clients?user_id=eq.'+encodeURIComponent(user.id)+'&select=client_id&limit=100');return reply({token:token.slice(7),clients:assignments.map(x=>x.client_id),role:m.role})}
 return m.role==='quality_reviewer'?await reviewerAction(b,{db,respond:reply,user,env:E}):await staffAction(b,{db,respond:reply,user})}catch{return reply({error:'Request refused'},400)}}
