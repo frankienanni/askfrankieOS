@@ -74,6 +74,8 @@ grant update(customer_id,linked_at,browser_locale,selected_locale) on public.af_
 create or replace function public.af_cdp_link(p_client uuid,p_token text,p_account text) returns uuid language plpgsql security invoker set search_path=public as $$
 declare v public.af_cdp_visitors%rowtype; c uuid;
 begin
+ perform 1 from public.af_clients where id=p_client and status='active' for update;
+ if not found then return null;end if;
  select * into v from public.af_cdp_visitors where client_id=p_client and token_hash=p_token and expires_at>now() and (analytics or personalization) for update;
  if not found then return null;end if;
  select id into c from public.af_cdp_customers where client_id=p_client and account_key=p_account;
@@ -119,6 +121,8 @@ end $$;
 create or replace function public.af_cdp_feedback(p_client uuid,p_account text,p_event text,p_label text,p_source text,p_locale text,p_ref text,p_at timestamptz) returns boolean language plpgsql security invoker set search_path=public as $$
 declare c uuid;
 begin
+ perform 1 from public.af_clients where id=p_client and status='active' for update;
+ if not found then return false;end if;
  select id into c from public.af_cdp_customers where client_id=p_client and account_key=p_account for update;
  if not found or p_at is null or p_at>now() or p_at<now()-interval '180 days' or not exists(select 1 from public.af_cdp_visitors where client_id=p_client and customer_id=c and personalization and expires_at>now() and consented_at<=p_at) then return false;end if;
  insert into public.af_cdp_sentiment(client_id,customer_id,event_key,label,source_kind,locale,source_ref,occurred_at) values(p_client,c,p_event,p_label,p_source,p_locale,p_ref,p_at) on conflict do nothing;
@@ -129,6 +133,7 @@ end $$;
 create or replace function public.af_cdp_withdraw(p_client uuid,p_token text) returns boolean language plpgsql security invoker set search_path=public as $$
 declare c uuid;
 begin
+ perform 1 from public.af_clients where id=p_client for update;
  select customer_id into c from public.af_cdp_visitors where client_id=p_client and token_hash=p_token;
  if not found then return true;end if;
  if c is null then delete from public.af_cdp_visitors where client_id=p_client and token_hash=p_token;
@@ -157,8 +162,8 @@ create or replace function public.af_cdp_attribution(p_client uuid,p_start date,
  row_number() over(partition by c.event_key order by t.occurred_at,t.event_key) rn,count(t.event_key) over(partition by c.event_key) n
  from conv c left join lateral (select t.* from public.af_cdp_touches t join public.af_cdp_visitors v on v.client_id=t.client_id and v.id=t.visitor_id where t.client_id=c.client_id and v.customer_id=c.customer_id and v.analytics and v.expires_at>now() and v.linked_at<=c.recorded_at and t.occurred_at<=c.occurred_at and t.occurred_at>=c.occurred_at-make_interval(days=>p_window)) t on true),
  weighted as (select *,case when n<=1 then 1::numeric when p_model='first' then case when rn=1 then 1 else 0 end when p_model='last' then case when rn=n then 1 else 0 end when p_model='linear' then 1::numeric/n when n=2 then 0.5 when rn=1 or rn=n then 0.4 else 0.2/(n-2) end weight from ranked),
- credits as (select coalesce(channel,'unattributed') channel,coalesce(campaign,'unattributed') campaign,sum(weight) acquisitions,sum(weight) filter(where kind='ftd') ftd,sum(weight*revenue_eur) revenue from weighted group by 1,2),
- costs as (select c.channel,c.campaign,sum(c.amount_eur) total_cost,coalesce(sum(c.amount_eur) filter(where category='media'),0) media from public.af_cdp_costs c,params where c.client_id=p_client and c.day between p_start and p_end group by 1,2),
+ credits as (select coalesce(channel,'unattributed') channel,coalesce(campaign,'unattributed') campaign,sum(weight) acquisitions,sum(weight) filter(where kind='ftd') ftd,sum(weight*revenue_eur) revenue from weighted where weight>0 group by 1,2),
+ costs as (select c.channel,c.campaign,sum(c.amount_eur) total_cost,sum(c.amount_eur) filter(where category='media') media from public.af_cdp_costs c,params where c.client_id=p_client and c.day between p_start and p_end group by 1,2),
  coverage as (select exists(select 1 from public.af_cdp_cost_coverage where client_id=p_client and period_start=p_start and period_end=p_end) complete),
  groups as (select coalesce(a.channel,b.channel) channel,coalesce(a.campaign,b.campaign) campaign,coalesce(a.acquisitions,0) acquisitions,coalesce(a.ftd,0) ftd,coalesce(a.revenue,0) attributed_first_revenue,b.media,b.total_cost,
  case when (select complete from coverage) and b.media is not null and a.acquisitions>0 then b.media/a.acquisitions end cpa,
@@ -185,7 +190,7 @@ create or replace function public.af_cdp_lifecycle_summary(p_client uuid,p_start
  money as (select count(*) filter(where kind='first_payment') first_payments,count(*) filter(where kind='ftd') ftd,count(*) filter(where kind='reactivation') reactivation_events,count(distinct customer_id) filter(where kind='reactivation') reactivated_customers,count(distinct customer_id) filter(where kind='repeat_payment') repeat_customers,coalesce(sum(revenue_eur),0) recorded_gross_revenue,coalesce(sum(amount_eur) filter(where kind='refund'),0) recorded_refund_amount from public.af_cdp_conversions where client_id=p_client and occurred_at>=p_start::timestamp at time zone 'UTC' and occurred_at<(p_end+1)::timestamp at time zone 'UTC'),
  latest as (select distinct on(s.customer_id) s.customer_id,s.label from public.af_cdp_sentiment s where s.client_id=p_client and s.occurred_at>=now()-interval '90 days' and exists(select 1 from public.af_cdp_visitors v where v.client_id=s.client_id and v.customer_id=s.customer_id and v.personalization and v.expires_at>now()) order by s.customer_id,s.occurred_at desc,s.event_key),
  sentiment as (select label,count(*) customers from latest group by label having count(*)>=10),
- spend as (select sum(amount_eur) total,coalesce(sum(amount_eur) filter(where category='media'),0) media from public.af_cdp_costs where client_id=p_client and day between p_start and p_end),
+ spend as (select sum(amount_eur) total,sum(amount_eur) filter(where category='media') media from public.af_cdp_costs where client_id=p_client and day between p_start and p_end),
  cov as (select exists(select 1 from public.af_cdp_cost_coverage where client_id=p_client and period_start=p_start and period_end=p_end) complete)
  select jsonb_build_object('status_current',coalesce((select jsonb_agg(to_jsonb(s)) from status_counts s),'[]'::jsonb),'period_conversions',(select to_jsonb(m) from money m),'sentiment_last_90_days_min_10',coalesce((select jsonb_agg(to_jsonb(s)) from sentiment s),'[]'::jsonb),'cost_coverage_attested',(select complete from cov),'media_spend',(select media from spend),'total_acquisition_spend',(select total from spend),
  'period_cpa',(select case when cov.complete and money.first_payments+money.ftd>0 and spend.total is not null then spend.media/(money.first_payments+money.ftd) end from cov,money,spend),
@@ -217,4 +222,33 @@ end $$;
 create trigger af_cdp_cost_changed after insert or delete on public.af_cdp_costs for each row execute function public.af_cdp_cost_changed();
 revoke execute on function public.af_cdp_customer_overview(uuid,integer),public.af_cdp_cost_changed() from public,anon,authenticated;
 grant execute on function public.af_cdp_customer_overview(uuid,integer),public.af_cdp_cost_changed() to service_role;
+-- Any later cost change invalidates prior completeness attestations for affected periods.
+create or replace function public.af_cdp_cost_changed() returns trigger language plpgsql security invoker set search_path=public as $$
+begin
+ if tg_op in ('INSERT','UPDATE') then delete from public.af_cdp_cost_coverage where client_id=new.client_id and new.day between period_start and period_end;end if;
+ if tg_op in ('DELETE','UPDATE') then delete from public.af_cdp_cost_coverage where client_id=old.client_id and old.day between period_start and period_end;end if;
+ return null;
+end $$;
+create trigger af_cdp_cost_changed after insert or update or delete on public.af_cdp_costs for each row execute function public.af_cdp_cost_changed();
+-- Declared language updates are atomic with revocation; no stale permission check in the HTTP layer.
+create or replace function public.af_cdp_preference(p_client uuid,p_account text,p_locale text) returns boolean language plpgsql security invoker set search_path=public as $$
+declare c uuid;
+begin
+ perform 1 from public.af_clients where id=p_client and status='active' for update;
+ if not found then return false;end if;
+ select id into c from public.af_cdp_customers where client_id=p_client and account_key=p_account for update;
+ if not found or not exists(select 1 from public.af_cdp_visitors where client_id=p_client and customer_id=c and personalization and expires_at>now()) then return false;end if;
+ update public.af_cdp_customers set preferred_locale=p_locale where client_id=p_client and id=c;return true;
+end $$;
+-- Expire declared preferences when there is no remaining permission.
+create or replace function public.af_cdp_expire() returns integer language plpgsql security invoker set search_path=public as $$
+declare n integer;
+begin
+ delete from public.af_cdp_visitors where expires_at<=now();get diagnostics n=row_count;
+ delete from public.af_cdp_sentiment s where s.occurred_at<now()-interval '180 days' or not exists(select 1 from public.af_cdp_visitors v where v.client_id=s.client_id and v.customer_id=s.customer_id and v.personalization and v.expires_at>now());
+ update public.af_cdp_customers c set preferred_locale=null,marketing_suppressed=true where not exists(select 1 from public.af_cdp_visitors v where v.client_id=c.client_id and v.customer_id=c.id and v.personalization and v.expires_at>now()) and (c.preferred_locale is not null or not c.marketing_suppressed);
+ return n;
+end $$;
+revoke execute on function public.af_cdp_cost_changed(),public.af_cdp_preference(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.af_cdp_cost_changed(),public.af_cdp_preference(uuid,text,text) to service_role;
 commit;
