@@ -105,6 +105,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/customer-360.sql
           psql -v ON_ERROR_STOP=1 -f supabase/customer-360-analytics.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/customer-360-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase30-research-value.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase30-declared-needs.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase30-crm-portal.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/phase30-checks.sql
           # Actual isolated database dump and restore; no production credentials.
           # Match client binaries to the PostgreSQL 16 service version.
           PG_CONTAINER=${{ job.services.postgres.id }}
