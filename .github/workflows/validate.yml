@@ -97,6 +97,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/country-intelligence.sql
           psql -v ON_ERROR_STOP=1 -f supabase/website-articles-bridge.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/phase27-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-operations.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-listening-costs.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-publication.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-competitor.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/phase28-checks.sql
           # Actual isolated database dump and restore; no production credentials.
           # Match client binaries to the PostgreSQL 16 service version.
           PG_CONTAINER=${{ job.services.postgres.id }}
