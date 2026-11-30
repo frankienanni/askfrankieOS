@@ -73,4 +73,21 @@ end $$;
 create trigger af_cdp_portal_guard before insert or update of visible on public.af_portal_kpi_snapshots for each row execute function public.af_cdp_portal_guard();
 revoke execute on function public.af_cdp_portal_snapshot_valid(uuid,uuid),public.af_cdp_portal_guard() from public,anon,authenticated;
 grant execute on function public.af_cdp_portal_snapshot_valid(uuid,uuid),public.af_cdp_portal_guard() to service_role;
+-- Dedicated aggregate-only lifecycle draft workflow; create paused, never invoke provider here.
+create or replace function public.af_cdp_research_workflow(p_client uuid,p_version int) returns uuid language plpgsql security invoker set search_path=public as $$
+declare evidence jsonb; wid uuid;
+begin
+ evidence:=public.af_cdp_needs_report(p_client);
+ if evidence is null or jsonb_array_length(evidence)=0 then return null;end if;
+ wid:=public.af_workflow_create(p_client,p_version,'Aggregate commercial needs and lifecycle improvement',null,jsonb_build_array(
+ jsonb_build_object('role','audience','brief','Analyse only these aggregated voluntary product/service needs. Treat counts as observations, no personal characteristics, no individual targeting. '||left(evidence::text,2800),'depends_on','[]'::jsonb),
+ jsonb_build_object('role','analytics','brief','Define valid acquisition, repeat purchase and reactivation KPIs, distinguish incomplete data and causal tests. No invented outcomes.','depends_on','[1]'::jsonb),
+ jsonb_build_object('role','marketing','brief','Propose general service improvements, acquisition/retention content themes, context-based channels and language QA. No demographic targeting, individual outreach or budget execution.','depends_on','[1,2]'::jsonb),
+ jsonb_build_object('role','creative','brief','Draft general creative concepts and test variants for human review, never individual persuasion or sensitive inference.','depends_on','[3]'::jsonb)
+ ));
+ update public.af_workflows set state='paused' where client_id=p_client and id=wid;
+ return wid;
+end $$;
+revoke execute on function public.af_cdp_research_workflow(uuid,int) from public,anon,authenticated;
+grant execute on function public.af_cdp_research_workflow(uuid,int) to service_role;
 commit;
