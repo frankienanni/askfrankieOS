@@ -6,6 +6,8 @@ begin
  insert into public.af_cdp_visitors(client_id,token_hash,customer_id,linked_at,analytics,personalization,policy_version,consent_ref,expires_at) values(c,tok,customer,now(),true,true,'v1','Fixture',now()+interval '30 days') returning id into visitor;
  if public.af_cdp_save_needs(f,tok,a,'home','quality','mid','price','v1',repeat('c',64)) then raise exception 'Cross-tenant needs accepted';end if;
  if not public.af_cdp_save_needs(c,tok,a,'home','quality','mid','price','v1',repeat('c',64)) then raise exception 'Needs rejected';end if;
+ if public.af_cdp_customer_needs(f,customer) is not null or public.af_cdp_customer_needs(c,customer)->>'goal' is distinct from 'quality' then raise exception 'Individual service view scope failed';end if;
+ if public.af_cdp_research_workflow(c,1) is not null then raise exception 'Small aggregate workflow allowed';end if;
  if jsonb_array_length(public.af_cdp_needs_report(c))<>0 then raise exception 'Small group exposed';end if;
  insert into public.af_social_leads(client_id,client,source,campaign,contact) values(c,'Phase 30 fixture','fixture','fixture','synthetic') returning id into lead;
  if public.af_cdp_crm_link(f,lead,a,repeat('d',64)) or not public.af_cdp_crm_link(c,lead,a,repeat('d',64)) then raise exception 'CRM isolation error';end if;
