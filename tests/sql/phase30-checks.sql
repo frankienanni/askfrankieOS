@@ -26,5 +26,8 @@ begin
  if public.af_cdp_prepare_portal(c,today-101,today-99)<>0 then raise exception 'Small portal cohort exposed';end if;
  perform public.af_cdp_withdraw(c,tok);
  if exists(select 1 from public.af_cdp_declared_needs where client_id=c) then raise exception 'Revocation did not cascade';end if;
+ if not public.af_cdp_fx_cost(c,repeat('5',64),today-1,'search','fixture','media','USD',100,0.9,today-1,repeat('6',64),repeat('7',64)) then raise exception 'FX cost failed';end if;
+ if not public.af_cdp_fx_cost(c,repeat('5',64),today-1,'search','fixture','media','USD',100,0.9,today-1,repeat('6',64),repeat('7',64)) or public.af_cdp_fx_cost(c,repeat('5',64),today-1,'search','fixture','media','USD',100,0.8,today-1,repeat('6',64),repeat('7',64)) then raise exception 'FX replay failure';end if;
+ if (select amount_eur from public.af_cdp_costs where client_id=c and event_key=repeat('5',64)) is distinct from 90::numeric then raise exception 'FX normalization failed';end if;
  if has_table_privilege('authenticated','public.af_cdp_declared_needs','SELECT') or has_function_privilege('anon','public.af_cdp_crm_link(uuid,uuid,text,text)','EXECUTE') then raise exception 'Privilege leak';end if;
 end $$;
