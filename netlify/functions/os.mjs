@@ -1,4 +1,5 @@
 import {cdpAction} from '../../lib/customer-360.mjs';
+import {cdpAction} from '../../lib/customer-360.mjs';
 import {competitorAction} from '../../lib/competitor-watch.mjs';
 import {listeningAction} from '../../lib/listening-costs.mjs';
 import {articleAction} from '../../lib/article-bridge.mjs';
@@ -51,6 +52,7 @@ export default async function(req){try{
  if(typeof b.action==='string'&&b.action.startsWith('listening_'))return await listeningAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('competitor_'))return await competitorAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('cdp_'))return await cdpAction(b,{db,respond,client,E});
+ if(typeof b.action==='string'&&b.action.startsWith('cdp_'))return await cdpAction(b,{db,respond,client});
  if(b.action==='reports_list'){const offset=number(b.offset??0,false,true);if(offset>100000)return respond({error:'Invalid report offset'},400);const rows=await db('af_client_reports?'+tenant+'&order=recorded_at.desc,id.desc&limit=100&offset='+offset);return respond({reports:rows,next_offset:rows.length===100?offset+100:null})}
  if(b.action==='job'){if(!Object.hasOwn(roles,b.role))return respond({error:'Invalid role'},400);const profile=await currentProfile(db,client.id);const row=attachClient({role:b.role,brief:text(b.brief,8000),status:'pending',profile_version:profile.version},client);if(row.role==='advertising')row.brief=JSON.stringify(cleanMarketBrief(JSON.parse(row.brief)));if(row.role==='social'&&row.brief.trim().startsWith('{')){let parsed;try{parsed=JSON.parse(row.brief)}catch{}if(parsed?.schema==='af-channel-v1'){const c=campaignBrief(parsed);if(c.client!==row.client)return respond({error:'Campaign client mismatch'},400);const ok=await db('rpc/af_campaign_register_v2','POST',{p_client:client.id,p_campaign:c.campaign,p_brief:sharedCampaign(c)});if(ok!==true)return respond({error:'Shared campaign fields changed; create a new campaign version'},409);row.brief=JSON.stringify(c)}}return respond((await db('af_os_jobs','POST',row))[0],201)}
  if(b.action==='ledger'){return respond((await db('af_os_ledger','POST',{client:client.name,client_id:client.id,day:day(b.day),revenue_eur:number(b.revenue),cost_eur:number(b.cost),hours:number(b.hours),note:String(b.note||'').slice(0,1000)}))[0],201)}
