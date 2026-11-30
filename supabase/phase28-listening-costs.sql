@@ -31,4 +31,10 @@ create or replace function public.af_ai_cost_summary(p_client uuid) returns json
 $$;
 revoke execute on function public.af_ai_cost_summary(uuid) from public,anon,authenticated;
 grant execute on function public.af_ai_cost_summary(uuid) to service_role;
+create or replace function public.af_cache_usage_summary(p_client uuid) returns jsonb language sql stable security invoker set search_path=public as $$
+ select jsonb_build_object('jobs_with_cache_evidence',count(*) filter(where jsonb_typeof(j.usage->'input_tokens_details'->'cached_tokens')='number'),'recorded_cached_tokens',coalesce(sum(case when jsonb_typeof(j.usage->'input_tokens_details'->'cached_tokens')='number' then (j.usage->'input_tokens_details'->>'cached_tokens')::numeric else 0 end),0),'recorded_cache_write_tokens',coalesce(sum(case when jsonb_typeof(j.usage->'input_tokens_details'->'cache_write_tokens')='number' then (j.usage->'input_tokens_details'->>'cache_write_tokens')::numeric else 0 end),0),'scope','OpenAI usage evidence only; no inferred savings')
+ from public.af_os_jobs j join public.af_model_route_receipts r on r.client_id=j.client_id and r.job_id=j.id where j.client_id=p_client and r.model not like 'anthropic:%';
+$$;
+revoke execute on function public.af_cache_usage_summary(uuid) from public,anon,authenticated;
+grant execute on function public.af_cache_usage_summary(uuid) to service_role;
 commit;
