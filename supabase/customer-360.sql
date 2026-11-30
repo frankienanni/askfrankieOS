@@ -74,7 +74,7 @@ grant update(customer_id,linked_at,browser_locale,selected_locale) on public.af_
 create or replace function public.af_cdp_link(p_client uuid,p_token text,p_account text) returns uuid language plpgsql security invoker set search_path=public as $$
 declare v public.af_cdp_visitors%rowtype; c uuid;
 begin
- select * into v from public.af_cdp_visitors where client_id=p_client and token_hash=p_token and expires_at>now() and analytics for update;
+ select * into v from public.af_cdp_visitors where client_id=p_client and token_hash=p_token and expires_at>now() and (analytics or personalization) for update;
  if not found then return null;end if;
  select id into c from public.af_cdp_customers where client_id=p_client and account_key=p_account;
  if v.customer_id is not null then return case when v.customer_id=c then c else null end;end if;
@@ -178,4 +178,21 @@ create or replace function public.af_cdp_language_cohorts(p_client uuid) returns
 $$;
 revoke execute on function public.af_cdp_conversion(uuid,text,text,text,timestamptz,numeric,numeric,text),public.af_cdp_feedback(uuid,text,text,text,text,text,text,timestamptz),public.af_cdp_withdraw(uuid,text),public.af_cdp_attribution(uuid,date,date,text,integer),public.af_cdp_language_cohorts(uuid) from public,anon,authenticated;
 grant execute on function public.af_cdp_conversion(uuid,text,text,text,timestamptz,numeric,numeric,text),public.af_cdp_feedback(uuid,text,text,text,text,text,text,timestamptz),public.af_cdp_withdraw(uuid,text),public.af_cdp_attribution(uuid,date,date,text,integer),public.af_cdp_language_cohorts(uuid) to service_role;
+-- Aggregate only: status is a documented commercial state, not inferred emotion.
+create or replace function public.af_cdp_lifecycle_summary(p_client uuid,p_start date,p_end date) returns jsonb language sql stable security invoker set search_path=public as $$
+ with c as (select * from public.af_cdp_customers where client_id=p_client),
+ status_counts as (select status,count(*) customers from c group by status),
+ money as (select count(*) filter(where kind='first_payment') first_payments,count(*) filter(where kind='ftd') ftd,count(*) filter(where kind='reactivation') reactivation_events,count(distinct customer_id) filter(where kind='reactivation') reactivated_customers,count(distinct customer_id) filter(where kind='repeat_payment') repeat_customers,coalesce(sum(revenue_eur),0) recorded_gross_revenue,coalesce(sum(amount_eur) filter(where kind='refund'),0) recorded_refund_amount from public.af_cdp_conversions where client_id=p_client and occurred_at>=p_start::timestamp at time zone 'UTC' and occurred_at<(p_end+1)::timestamp at time zone 'UTC'),
+ latest as (select distinct on(s.customer_id) s.customer_id,s.label from public.af_cdp_sentiment s where s.client_id=p_client and s.occurred_at>=now()-interval '90 days' and exists(select 1 from public.af_cdp_visitors v where v.client_id=s.client_id and v.customer_id=s.customer_id and v.personalization and v.expires_at>now()) order by s.customer_id,s.occurred_at desc,s.event_key),
+ sentiment as (select label,count(*) customers from latest group by label having count(*)>=10),
+ spend as (select sum(amount_eur) total,coalesce(sum(amount_eur) filter(where category='media'),0) media from public.af_cdp_costs where client_id=p_client and day between p_start and p_end),
+ cov as (select exists(select 1 from public.af_cdp_cost_coverage where client_id=p_client and period_start=p_start and period_end=p_end) complete)
+ select jsonb_build_object('status_current',coalesce((select jsonb_agg(to_jsonb(s)) from status_counts s),'[]'::jsonb),'period_conversions',(select to_jsonb(m) from money m),'sentiment_last_90_days_min_10',coalesce((select jsonb_agg(to_jsonb(s)) from sentiment s),'[]'::jsonb),'cost_coverage_attested',(select complete from cov),'media_spend',(select media from spend),'total_acquisition_spend',(select total from spend),
+ 'period_cpa',(select case when cov.complete and money.first_payments+money.ftd>0 and spend.total is not null then spend.media/(money.first_payments+money.ftd) end from cov,money,spend),
+ 'period_cpftd',(select case when cov.complete and money.ftd>0 and spend.total is not null then spend.media/money.ftd end from cov,money,spend),
+ 'period_cac',(select case when cov.complete and money.first_payments+money.ftd>0 and spend.total is not null then spend.total/(money.first_payments+money.ftd) end from cov,money,spend),
+ 'scope','Recorded customer state and EUR event totals only. Spend must be acquisition-specific; not a churn denominator, net profit or causal attribution. Sentiment suppressed for small groups.');
+$$;
+revoke execute on function public.af_cdp_lifecycle_summary(uuid,date,date) from public,anon,authenticated;
+grant execute on function public.af_cdp_lifecycle_summary(uuid,date,date) to service_role;
 commit;
