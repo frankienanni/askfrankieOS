@@ -21,6 +21,7 @@ export default async function(req){try{
  if(b.action==='followup_close'){if(b.confirm!==true||!['done','cancelled'].includes(b.state)||typeof b.outcome!=='string'||!b.outcome.trim()||b.outcome.length>1500)return response({error:'Invalid follow-up closure'},400);const rows=await db('af_crm_followups?'+tenant+'&id=eq.'+uuid(b.id)+'&state=eq.open','PATCH',{state:b.state,outcome:b.outcome.trim(),updated_at:new Date().toISOString()});return rows.length?response(rows[0]):response({error:'Follow-up unavailable'},404)}
  if(b.action==='event')return response((await db('af_social_events','POST',attachClient(eventRow(b),client)))[0],201);
  if(b.action==='approve'||b.action==='cancel'){
+ if(b.action==='approve'&&client.id!==FOUNDER_ID)return response({error:'Only Client 000 has a publication adapter'},409);
  const id=uuid(b.id);if(b.action==='approve'&&(!instagramReady()||b.confirm!==true))return response({error:'Instagram must be enabled and approval confirmed'},409);
  const filter='af_social_work?id=eq.'+id+'&'+tenant+(b.action==='approve'?'&state=eq.draft&kind=eq.publish&client=eq.AskFrankie':'&state=in.(draft,queued,waiting)');
  const patch=b.action==='approve'?{state:'queued',approved_at:new Date().toISOString()}:{state:'cancelled'};
