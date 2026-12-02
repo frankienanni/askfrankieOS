@@ -1,3 +1,4 @@
+import {FOUNDER_ID} from '../../lib/tenant.mjs';
 import {db,configured,instagramReady} from './social.mjs';
 const E=process.env;
 export const config={schedule:'*/5 * * * *'};
@@ -9,7 +10,7 @@ export async function processOne({database=db,provider=graph}={}){const j=(await
  const save=async patch=>{const changed=await database('af_social_work?id=eq.'+j.id+'&state=eq.running','PATCH',{...patch,updated_at:new Date().toISOString()});if(changed.length!==1)throw Error('Task state changed')};
  let externalWrite=false;
  try{
- if(j.kind!=='publish'||j.client!=='AskFrankie'||j.payload.channel!=='instagram'||!j.approved_at){await save({state:'failed',error:'Unsupported or unapproved task'});return 'failed'}
+ if(j.kind!=='publish'||j.client_id!==FOUNDER_ID||j.client!=='AskFrankie'||j.payload.channel!=='instagram'||!j.approved_at){await save({state:'failed',error:'Unsupported or unapproved task'});return 'failed'}
  const user=id(E.AF_IG_USER_ID);const p=j.payload;const old=j.result||{};
  if(!old.container_id){externalWrite=true;const c=await provider(user+'/media',p.format==='reel'?{media_type:'REELS',video_url:p.media_url,caption:p.caption}:{image_url:p.media_url,caption:p.caption});await save({state:'waiting',result:{container_id:id(c.id),polls:0},scheduled_at:later()});return 'waiting'}
  const c=id(old.container_id);const s=await provider(c,{fields:'status_code'},'GET');
