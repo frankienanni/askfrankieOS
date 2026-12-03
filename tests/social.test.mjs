@@ -1,9 +1,14 @@
 import {FOUNDER_ID} from '../lib/tenant.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {publication,eventRow,leadPatch,summarize} from '../lib/social.mjs';
+import {publication,eventRow,leadPatch,summarize,amount} from '../lib/social.mjs';
 import {processOne} from '../netlify/functions/social-worker.mjs';
 const p={client:'AskFrankie',format:'reel',media_url:'https://cdn.example.com/reel.mp4',caption:'Launch',campaign:'launch'};
+test('social amounts reject coerced booleans, collections and blank text',()=>{
+ for(const value of [true,false,[],[42],{},'   ','',null,undefined,NaN,Infinity,-1,1e10+1])assert.throws(()=>amount(value));
+ for(const [input,expected] of [[0,0],['0',0],[10.25,10.25],['10.25',10.25]])assert.equal(amount(input),expected);
+ assert.throws(()=>eventRow({client:'AskFrankie',campaign:'launch',channel:'IG',event:'sale',amount:true,source_ref:'fixture'}));
+});
 test('publication starts as draft; other client and insecure URL rejected',()=>{assert.equal(publication(p).state,'draft');assert.throws(()=>publication({...p,client:'Other'}));assert.throws(()=>publication({...p,media_url:'http://example.com/a'}))});
 test('integer counts; revenue requires won stage',()=>{assert.throws(()=>eventRow({client:'AskFrankie',campaign:'launch',channel:'IG',event:'lead',amount:1.2,source_ref:'x'}));assert.throws(()=>leadPatch({status:'new',revenue_eur:10}));assert.deepEqual(leadPatch({status:'won',revenue_eur:10}),{status:'won',revenue_eur:10})});
 test('cost per qualified lead and ROAS distinguish missing values',()=>{const rows=[['cost',20],['qualified',5],['sale',100]].map(([event,amount])=>({client:'AskFrankie',campaign:'launch',channel:'IG',event,amount}));const s=summarize(rows)[0];assert.equal(s.qualified_cpl,4);assert.equal(s.roas,5);assert.equal(summarize(rows.slice(1))[0].qualified_cpl,null)});

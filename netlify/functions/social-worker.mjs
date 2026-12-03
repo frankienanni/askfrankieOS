@@ -4,7 +4,6 @@ const E=process.env;
 export const config={schedule:'*/5 * * * *'};
 function id(v){if(!/^\d+$/.test(String(v||'')))throw Error('Invalid provider ID');return String(v)}
 async function graph(path,params,method='POST'){const url=new URL('https://graph.instagram.com/'+E.AF_IG_API_VERSION+'/'+path);const opt={method,headers:{Authorization:'Bearer '+E.AF_IG_TOKEN},signal:AbortSignal.timeout(6500)};if(method==='GET'){for(const [k,v] of Object.entries(params))url.searchParams.set(k,v)}else{opt.body=new URLSearchParams(params)}const r=await fetch(url,opt);if(!r.ok)throw Error('Instagram request failed: HTTP '+r.status);return r.json()}
-async function update(j,patch){const changed=await db('af_social_work?id=eq.'+j.id+'&state=eq.running','PATCH',{...patch,updated_at:new Date().toISOString()});if(changed.length!==1)throw Error('Task state changed')}
 const later=()=>new Date(Date.now()+300000).toISOString();
 export async function processOne({database=db,provider=graph}={}){const j=(await database('rpc/af_social_claim','POST',{}))[0];if(!j)return 'idle';
  const save=async patch=>{const changed=await database('af_social_work?id=eq.'+j.id+'&state=eq.running','PATCH',{...patch,updated_at:new Date().toISOString()});if(changed.length!==1)throw Error('Task state changed')};

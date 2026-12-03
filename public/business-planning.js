@@ -1,5 +1,6 @@
 // Deterministic founder planning tools; assumptions are not booked revenue or actual tax rates.
-const n=(x,max=1e9)=>{if(x===''||x===null||x===undefined||typeof x==='boolean'||!Number.isFinite(Number(x))||Number(x)<0||Number(x)>max)throw Error('Invalid financial assumption');return Number(x)};
+import {finiteNumber} from './numbers.js';
+const n=(x,max=1e9)=>{const value=finiteNumber(x);if(value<0||value>max)throw Error('Invalid financial assumption');return value};
 export function forecast(b){const cash=n(b.cash),revenue=n(b.revenue),fixed=n(b.fixed),variable=n(b.variable),hours=n(b.hours,744),hourRate=n(b.hourRate),salary=n(b.salary),loading=n(b.loading,100)/100,churn=n(b.churn,100)/100,reserveMonths=n(b.reserveMonths,60),reserveOther=n(b.reserveOther),months=n(b.months,36);
  if(!Number.isInteger(months)||months<1)throw Error('Invalid forecast period');
  const payroll=salary*(1+loading),base=revenue-fixed-variable-payroll,downside=revenue*(1-churn)-fixed-variable-payroll,required=payroll*reserveMonths+reserveOther;
