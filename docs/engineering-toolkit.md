@@ -28,7 +28,7 @@ Preserve all founder controls: no main merge, live deployment, production migrat
 ## Current pilot priorities
 
 - Reconcile changed consent and deleted website enquiries into the OS through a durable correction/deletion process. New-ID imports alone do not accomplish this.
-- Add protected server-side enquiry intake, then close the direct anonymous insertion path; verify deployment-specific abuse controls before relying on public intake.
+- Activate and verify the prepared server-side enquiry intake and final database migration under the release gate; verify deployment-specific abuse controls before relying on public intake.
 - Continue auditing other numeric trust boundaries; the new shared parser is available in OS `public/numbers.js`. Keep each domain's range/precision policy.
 - Resolve existing development-branch integration conflicts and validate combined release readiness before asking to publish.
 - Verify canonical origin, real provider credentials, staging and other outstanding launch requirements from current configuration. Never invent them.
@@ -46,3 +46,5 @@ Unslop credit: adapted from Damir Sokolovsky (@heydamir), linked above, under [C
 Social/ledger/forecast input parsing and experiment counts now reject collections, booleans and whitespace before arithmetic or recording. Numeric form strings remain supported; existing domain bounds remain.
 
 Build output is recreated so removed pages/assets cannot remain in dist. Removed an unused duplicate social-worker update helper. Added focused regression tests for stale build output and invalid numeric inputs.
+
+The next toolkit review adds typed API boundary coverage, protected enquiry-intake implementation and rollout SQL, static form accessibility fixes, and generated SEO checks. Current local application tests total 134 (104 OS, 30 website); both builds pass. See `docs/llm-toolkit.md` for scope and remaining hosted checks.

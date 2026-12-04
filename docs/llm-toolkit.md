@@ -2,7 +2,7 @@
 
 Reviewed 4 December 2026, Europe/Malta. The reusable personal workflow **Frankie LLM Toolkit** (`frankie-llm-toolkit`) selects relevant capabilities across 37 task workflows. **AskFrankie Engineering** remains the narrower maintenance workflow.
 
-This catalogue contains original workflow adaptations and routes to supported tools. It does not install all upstream programs or create service connections. 48 source repositories and selected instruction files were inspected; 5979 repository references/search hits are captured in the private saved catalogue, including unreviewed and unresolved candidates. This is a bounded investigation, not all of GitHub. Source code is not redistributed without its component license.
+This catalogue contains original workflow adaptations and routes to supported tools. It does not install all upstream programs or create service connections. 56 source repositories and selected instruction files were inspected; 5980 repository references/search hits are captured in the private saved catalogue, including unreviewed and unresolved candidates. This is a bounded investigation, not all of GitHub. Source code is not redistributed without its component license.
 
 | ID | Purpose | Mode |
 | --- | --- | --- |
@@ -56,9 +56,9 @@ Existing Client 000 tenant binding, credentials, publication/spend approval, pri
 
 This iteration corrected invalid numerical coercion in social/ledger/forecast/experiment paths, removed stale build output and an unused duplicated worker helper, consolidated three website bearer-auth implementations, added reproducible dependency validation, and changed scrolling to honor CSS motion preferences.
 
-Local app tests: OS 93/93; website 18/18. Both builds passed. The audit utility passed 3/3 tests. Independent bounded reviews informed the fixes. Browser launch/download failed in this environment, so rendered/mobile/provider/production QA is not claimed. Remote CI must be checked for the exact latest commit; older green runs do not establish it.
+Local app tests after the next review: OS 104/104; website 30/30. Both builds passed. The audit utility passed 3/3 tests. Independent bounded reviews informed the fixes. Browser launch/download failed in this environment, so rendered/mobile/provider/production QA is not claimed. Remote CI must be checked for the exact latest commit; older green runs do not establish it.
 
-Prioritize durable website-to-OS consent/deletion propagation, protected enquiry intake, remaining numeric boundaries and integration conflicts before a combined production release.
+Prioritize durable website-to-OS consent/deletion propagation, enquiry migration/activation and hosted validation, remaining numeric boundaries and integration conflicts before a combined production release.
 
 ## Main source families
 
@@ -68,3 +68,16 @@ Prioritize durable website-to-OS consent/deletion propagation, protected enquiry
 - Research/integration: [Agent Reach](https://github.com/Panniantong/Agent-Reach), [last30days](https://github.com/mvanhorn/last30days-skill), [Context7](https://github.com/upstash/context7), [current OpenAI examples](https://github.com/openai/plugins).
 
 Unslop credit: Damir Sokolovsky (@heydamir), CC BY 4.0, adapted for task routing and AskFrankie constraints. Per-source identity/license/access notes are retained in the saved private catalogue. No endorsement, universal compatibility, bug-free status or cost savings are claimed.
+
+## Additional source review and implementation
+
+Eight sources not previously reviewed were examined: API Testing MCP, Claude SEO, a11y-toolkit, Google Analytics MCP, GitHub MCP Server, Codex Security, Search Console MCP and Vibe Testing. Their identities, licenses and conditional access requirements are retained in the saved catalogue. Existing workflows were extended instead of creating duplicate modules.
+
+- API contracts: eleven new OS tests cover invalid numeric types before DB access, valid monetary precision, tenant binding and malformed stored aggregates. Seven OS modules reuse the shared finite-number parser.
+- Website intake: validated server endpoint, persisted UUID/digest receipts, safe retry behavior and a migration closing direct browser INSERT privileges. Flags default off; see the website `docs/enquiry-intake.md` for the release sequence. Nine request/receipt tests use synthetic data and fake provider responses.
+- Generated SEO: three tests cover actual production/preview output, missing canonical origin, sitemap inclusion and reciprocal language alternates. Localized CSS uses approved palette values. No indexing or ranking gain is claimed.
+- Static accessibility: the pinned a11y-toolkit engine inspected 24 local HTML files. All four OS HTML pages have no remaining findings in this static pass after autocomplete and required-field labels were fixed. React root-shell and short uppercase package-heading findings on the website are recorded as source-parser limitations, not silently counted as rendered failures or a conformance pass.
+
+Local tests: 104 OS + 30 website; both builds pass. The enquiry migrations (including a second idempotent application) and SQL privilege/receipt assertions pass in PGlite 0.6.1 (PostgreSQL 19 WASM). This does not establish hosted Supabase/PostgREST or PostgreSQL 16 CI. Netlify rate-limit application and browser/provider journeys still need deployment-specific checks. No Codex Security scan, analytics account connection, new tracking, upstream MCP service installation or production change is claimed. Existing GitHub/GSC/analytics capabilities remain preferred where sufficient.
+
+A focused fresh read-only review found two issues in the new intake/configuration: a runtime deployment-context guard and origin variable scoping. Both were corrected. The reviewer reran the affected intake/SEO tests: 12/12 passed, with no remaining confirmed finding in that bounded snapshot. This is not a full security or production audit.
