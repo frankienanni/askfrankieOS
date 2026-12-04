@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {customerValueScenarios} from '../lib/customer-value.mjs';
+const b={complete_attested:true,assumptions_confirmed:true,currency:'EUR',opening_accounts:100,retained_accounts:90,monthly_revenue_per_account_cents:10000,monthly_variable_cost_per_account_cents:4000,cac_cents:10000,horizon_months:2,annual_discount_rate:0};
+test('finite horizon contribution and payback',()=>{const r=customerValueScenarios(b),s=r.scenarios.observed_retention;assert.equal(s.expected_revenue_eur,190);assert.equal(s.discounted_contribution_eur,114);assert.equal(s.net_after_cac_eur,14);assert.equal(s.discounted_payback_month,2);assert.equal(r.production_qualified,false)});
+test('retention sensitivity bounds are ordered and bounded',()=>{const s=customerValueScenarios(b).scenarios;assert.ok(s.lower_retention.monthly_retention>=0);assert.ok(s.lower_retention.discounted_contribution_eur<s.observed_retention.discounted_contribution_eur);assert.ok(s.upper_retention.discounted_contribution_eur>s.observed_retention.discounted_contribution_eur);assert.ok(s.upper_retention.monthly_retention<=1)});
+test('negative margin and zero CAC do not invent positive value or ratio',()=>{const s=customerValueScenarios({...b,monthly_variable_cost_per_account_cents:12000,cac_cents:0}).scenarios.observed_retention;assert.equal(s.discounted_contribution_eur,-38);assert.equal(s.clv_cac_ratio,null);assert.equal(s.discounted_payback_month,null)});
+test('invalid assumptions and insufficient cohort rejected',()=>{for(const p of [{opening_accounts:29},{retained_accounts:101},{horizon_months:37},{currency:'USD'},{annual_discount_rate:NaN},{cac_cents:-1},{complete_attested:false}])assert.throws(()=>customerValueScenarios({...b,...p}))});
+test('discounted contribution falls with positive discount rate',()=>{assert.ok(customerValueScenarios({...b,annual_discount_rate:.12}).scenarios.observed_retention.discounted_contribution_eur<114)});
+
+import {retentionAction} from '../lib/subscription-retention.mjs';
+const client={id:'11111111-1111-4111-8111-111111111111'};
+const period={period_start:'2025-01-01',period_end:'2025-01-31'};
+const row={opening:100,retained:90,churned:10,unresolved:0,opening_mrr_cents:100000,retained_mrr_cents:85000,expansion_cents:20000,currency:'EUR',complete_attested:true,source_verified:true,revision:2};
+const request={...b,...period,action:'retention_value_scenario',expected_revision:2,confirm:true};
+const respond=(body,status=200)=>({body,status});
+test('value API uses stored tenant evidence not user-supplied retention',async()=>{const r=await retentionAction({...request,opening_accounts:1000,retained_accounts:1,client_id:'other'},{client,respond,db:async path=>{assert.match(path,/client_id=eq\.11111111-1111-4111-8111-111111111111/);return [row]}});assert.equal(r.body.report.opening_accounts,100);assert.equal(r.body.report.observed_monthly_retention,.9);assert.equal(r.body.revision,2)});
+test('value API refuses stale revision or unresolved cohort',async()=>{const args={client,respond,db:async()=>[row]};assert.equal((await retentionAction({...request,expected_revision:1},args)).status,409);assert.equal((await retentionAction(request,{...args,db:async()=>[{...row,churned:9,unresolved:1}]})).status,409);assert.equal((await retentionAction(request,{...args,db:async()=>[]})).status,409)});
+test('value API rejects partial months and unconfirmed assumptions before read',async()=>{const args={client,respond,db:async()=>{throw Error('Unexpected database call')}};await assert.rejects(retentionAction({...request,period_end:'2025-01-30'},args),/complete calendar month/);await assert.rejects(retentionAction({...request,confirm:false},args),/confirmation/);await assert.rejects(retentionAction({...request,assumptions_confirmed:false},args),/confirmation/)});

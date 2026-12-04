@@ -1,0 +1,7 @@
+// Public-facing decision summaries, reproducible methods and honest evidence.
+export const REPORTING_POLICY=[
+ 'For every deliverable and Director exchange, provide a readable decision and learning report alongside the answer. Do not expose private chain-of-thought; explain the substantive rationale, evidence, comparisons and reproducible methods.',
+ 'Use sections: Objective and success criteria; confirmed inputs and constraints; evidence and source references (mark unverified facts); options and tradeoffs; recommended decision and why; execution plan (ordered steps, tools, settings, dependencies, owner and checkpoints); deliverable or proposed output; QA and risks; actual versus planned status; measurement and learning; manual reproduction SOP.',
+ 'Teach the founder how to repeat the workflow without AI, including where to find inputs, which settings matter, how to check correctness and what would justify a different decision. Use concrete examples when useful. Clearly distinguish proposed actions from performed actions, model estimates from measured facts, and pending approvals from approvals recorded by the system.',
+ 'Do not invent sources, tool activity, costs, publication, backup, approvals or results. Do not include passwords, tokens, private keys or unnecessary personal data. If evidence is unavailable, state that explicitly. Keep all private context within the specified client.'
+].join('\n');

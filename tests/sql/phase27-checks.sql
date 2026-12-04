@@ -1,0 +1,35 @@
+do $$
+declare c uuid; f uuid:='00000000-0000-4000-8000-000000000000'; u uuid:=gen_random_uuid(); k uuid; w uuid; j uuid; e uuid; d uuid; rev uuid; route jsonb; bal jsonb; sweep jsonb; model_id uuid;
+begin
+ c:=public.af_client_create('Phase 27 fixture','{"identity":"Fixture","audience":"Fixture","voice":"Fixture","objectives":"Fixture","constraints":"Fixture"}');
+ k:=public.af_portal_contract_create(c,'CUSTOM',now()-interval '1 day',now()+interval '20 days',now()+interval '10 days',now()+interval '10 days','approved_trial','Fixture',array['creative','analytics']);
+ insert into auth.users values(u);
+ insert into public.af_portal_members(client_id,user_id,role) values(c,u,'viewer');
+ w:=public.af_workflow_create(c,1,'Fixture objective',null,'[{"role":"creative","brief":"Draft"}]');
+ select job_id into j from public.af_workflow_steps where client_id=c and workflow_id=w and position=1;
+ update public.af_os_jobs set status='running',updated_at=now()-interval '31 minutes' where id=j;
+ insert into public.af_workflow_reservations(client_id,job_id,month,ceiling_eur) values(c,j,date_trunc('month',now())::date,0.2);
+ insert into public.af_model_evaluations(client_id,model,role,sample_count,passed,max_call_eur,evidence_ref,valid_until,approved) values(c,'cheap','creative',20,18,0.01,'Fixture',now()+interval '1 day',true),(c,'expensive','creative',20,20,0.3,'Fixture',now()+interval '1 day',true),(c,'eligible','creative',20,19,0.1,'Fixture',now()+interval '1 day',true);
+ route:=public.af_model_route(c,j,'default',array['cheap','expensive','eligible'],true);
+ if route->>'model' is distinct from 'eligible' or public.af_model_route(f,j,'default',array['eligible'],true) is not null then raise exception 'Routing scope or threshold error';end if;
+ if public.af_model_route(c,j,'default',array[]::text[],false)->>'model' is distinct from 'eligible' then raise exception 'Route receipt changed';end if;
+ sweep:=public.af_continuity_sweep();
+ if (sweep->>'workflow')::int<1 or (select status from public.af_os_jobs where id=j)<>'failed' or not exists(select 1 from public.af_workflow_reservations where job_id=j) then raise exception 'Continuity quarantine failed';end if;
+ if (public.af_continuity_sweep()->>'workflow')::int<>0 then raise exception 'Continuity duplicate';end if;
+ if jsonb_array_length(public.af_agent_performance(c))<1 then raise exception 'Agent outcomes unavailable';end if;
+ insert into public.af_financial_evidence(client_id,kind,reference,amount_eur,period,evidence_ref) values(c,'customer_receipt','Fixture receipt',50,current_date,'Fixture') returning id into e;
+ insert into public.af_financial_evidence(client_id,kind,reference,amount_eur,period,evidence_ref) values(c,'invoice_draft','Fixture draft',100,current_date,'Fixture') returning id into d;
+ if public.af_journal_post_evidence(f,e) is not null or public.af_journal_post_evidence(c,d) is not null then raise exception 'Draft/tenant journal bypass';end if;
+ rev:=public.af_journal_post_evidence(c,e);
+ if rev is null or public.af_journal_post_evidence(c,e)<>rev then raise exception 'Journal idempotence failed';end if;
+ bal:=public.af_journal_trial_balance(c);
+ if (bal->>'total_debit')::numeric<>50 or (bal->>'total_credit')::numeric<>50 then raise exception 'Journal not balanced';end if;
+ insert into public.af_portal_kpi_snapshots(client_id,module,period_start,period_end,metric,unit,value,source_label,evidence_ref) values(c,'analytics',current_date,current_date,'Fixture metric','count',5,'Fixture source','Private reference'),(c,'social',current_date,current_date,'Locked metric','count',9,'Fixture source','Private reference');
+ if jsonb_array_length(public.af_portal_kpis(u,c))<>1 or public.af_portal_kpis(u,c)::text like '%Private reference%' or jsonb_array_length(public.af_portal_kpis(u,f))<>0 then raise exception 'KPI scope failed';end if;
+ perform public.af_portal_contract_update(c,k,now(),'active');
+ if jsonb_array_length(public.af_portal_kpis(u,c))<>0 then raise exception 'Expired KPI visible';end if;
+ insert into public.af_country_watch values(c,'MLT',true);
+ if not public.af_country_ingest(c,'MLT','IT.NET.USER.ZS',2024,90,current_date,repeat('a',64)) or public.af_country_ingest(c,'MLT','IT.NET.USER.ZS',2024,90,current_date,repeat('a',64)) or public.af_country_ingest(f,'MLT','IT.NET.USER.ZS',2024,90,current_date,repeat('b',64)) then raise exception 'Country ingestion scope/replay failed';end if;
+ if public.af_article_transfer_claim(gen_random_uuid(),'Fixture') then raise exception 'Unreviewed article transferred';end if;
+ if has_table_privilege('authenticated','public.af_journal_entries','SELECT') or has_function_privilege('authenticated','public.af_continuity_sweep()','EXECUTE') or has_function_privilege('authenticated','public.af_portal_kpis(uuid,uuid)','EXECUTE') then raise exception 'Privilege leak';end if;
+end $$;
