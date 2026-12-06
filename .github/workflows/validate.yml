@@ -1,9 +1,9 @@
 name: AskFrankie OS validation
 on:
   push:
-    branches: [feature/social-automation-engine]
+    branches: [feature/social-automation-engine, feature/autonomous-runtime-integration]
   pull_request:
-    branches: [main]
+    branches: [main, feature/social-automation-engine]
   workflow_dispatch:
 permissions:
   contents: read
