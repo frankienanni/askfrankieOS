@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {CATALOG,planWebsiteEffects} from '../public/website-factory.js';
+const f={effectIds:['before-after','venom-button'],brandReference:'Fixture v1',objective:'Explain value',deviceProfile:'lightweight'};
+test('catalogue has ten distinct entries',()=>{assert.equal(CATALOG.length,10);assert.equal(new Set(CATALOG.map(x=>x[0])).size,10)});
+test('draft-only plan has fallback and quality targets',()=>{const p=planWebsiteEffects(f);assert.equal(p.effects.length,2);assert.equal(p.externalActionAllowed,false);assert.equal(p.quality.reducedMotion,true);assert.ok(p.effects.every(e=>e.fallback))});
+test('reject unknown duplicate invalid or too complex effects',()=>{for(const effectIds of [['unknown'],['before-after','before-after'],['exploded-view'],[]])assert.throws(()=>planWebsiteEffects({...f,effectIds}));assert.throws(()=>planWebsiteEffects({...f,brandReference:' '}));assert.throws(()=>planWebsiteEffects({...f,deviceProfile:'unknown'}))});
