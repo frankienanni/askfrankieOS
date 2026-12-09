@@ -1,7 +1,7 @@
 name: AskFrankie OS validation
 on:
   push:
-    branches: [feature/social-automation-engine, feature/marketing-skill-presets]
+    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime]
   pull_request:
     branches: [main, feature/social-automation-engine]
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: |
-          for f in lib/*.mjs netlify/functions/*.mjs public/*.js; do node --check "$f"; done
+          for f in lib/*.mjs netlify/functions/*.mjs public/*.js scripts/execution-worker.mjs; do node --check "$f"; done
   database:
     runs-on: ubuntu-latest
     services:
