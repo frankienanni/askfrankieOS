@@ -219,6 +219,11 @@
       "path": "supabase/ai-expense-admission.sql",
       "sha256": "3b2b1d220d6c1f5a5505507edc67c76919cd99ab9c57c9c552933d37c6655f9b",
       "name": "af_os_43_ai_expense_admission"
+    },
+    {
+      "path": "supabase/lifecycle-handoff.sql",
+      "sha256": "143490a199badfaac8406dc2a2635d5ac339efdd577cb2df478cbca8e4169503",
+      "name": "af_os_44_lifecycle_handoff"
     }
   ]
 }
