@@ -21,7 +21,7 @@ test('enabled news response is bounded and explicitly unverified',async()=>{
 test('evidence rejects cross-tenant rows and excludes stale or unreviewed sources',()=>{
  const s={client_id:A,state:'reviewed',review_by:'2026-12-15',observed_on:'2026-12-09',title:'Fixture',source_url:'https://example.test',evidence:'Fixture'};
  assert.throws(()=>evidenceSummary([{...s,client_id:'other'}],[],A,'2026-12-10'));
- const x=evidenceSummary([s,{...s,state:'candidate'},{...s,review_by:'2026-12-01'}],[],A,'2026-12-10');assert.equal(x.signals.length,1);assert.deepEqual(x.sentiment,[]);
+ const x=evidenceSummary([s,{...s,state:'candidate'},{...s,review_by:'2026-12-01'},{...s,evidence:'GDELT news discovery metadata; NOT verified.'}],[],A,'2026-12-10');assert.equal(x.signals.length,1);assert.deepEqual(x.sentiment,[]);
 });
 
 test('scheduled public watches require opt-in and valid tenant configuration before provider access',async()=>{
