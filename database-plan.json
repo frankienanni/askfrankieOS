@@ -214,6 +214,11 @@
       "path": "supabase/phase31-retention.sql",
       "sha256": "05b6adbd1656cedc6a89ef3438b5ff16f7ec0ff85135ff073b720af653d11547",
       "name": "af_os_42_phase31_retention"
+    },
+    {
+      "path": "supabase/ai-expense-admission.sql",
+      "sha256": "3b2b1d220d6c1f5a5505507edc67c76919cd99ab9c57c9c552933d37c6655f9b",
+      "name": "af_os_43_ai_expense_admission"
     }
   ]
 }
