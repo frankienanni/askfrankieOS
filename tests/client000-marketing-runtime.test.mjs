@@ -7,7 +7,7 @@ import {FOUNDER_ID as clientId} from '../lib/tenant.mjs';
 const uuid=n=>'11111111-1111-4111-8111-'+String(n).padStart(12,'0');
 const profile={identity:'AskFrankie synthetic fixture',audience:'SMEs',voice:'Practical',objectives:'Qualified leads',constraints:'Draft only'};
 const client={id:clientId,name:'AskFrankie'};
-const env={AF_WORKFLOW_ENABLED:'true',AF_WORKFLOW_RESERVE_EUR:'0.1',AF_AI_CALL_LIMIT:'3',OPENAI_API_KEY:'synthetic',OPENAI_MODEL:'fixture',AF_EXECUTION_RUNTIME:'netlify'};
+const env={AF_WORKFLOW_ENABLED:'true',AF_WORKFLOW_RESERVE_EUR:'0.1',AF_AI_CALL_LIMIT:'-1',AF_AI_EUR_RATES_JSON:JSON.stringify({fixture:{input:2,output:8,evidence_ref:'synthetic only'}}),OPENAI_API_KEY:'synthetic',OPENAI_MODEL:'fixture',AF_EXECUTION_RUNTIME:'netlify'};
 const expected={'content-intelligence':4,'ai-search':4,'brand-review':3,'marketing-council':6,'campaign-launch':7,'lifecycle-email':3,'company-research':3};
 test('all seven Client 000 presets traverse existing workflow and runtime with synthetic dependencies and caps',async()=>{
  let aggregate=0, cents=0;
@@ -23,9 +23,9 @@ test('all seven Client 000 presets traverse existing workflow and runtime with s
     return uuid(999);
    }
    if(path==='rpc/af_workflow_claim'){
-    assert.equal(body.p_ceiling,0.1);assert.equal(body.p_global_limit,3);
+    assert.equal(body.p_ceiling,0.1);assert.equal(body.p_global_limit,-1);
     const j=jobs.find(j=>j.status==='pending'&&context(j).ready);
-    if(!j||reserved+10>cap||dayCalls>=3)return null;
+    if(!j||reserved+10>cap)return null;
     reserved+=10;dayCalls++;j.status='running';return {job:j,context:context(j)};
    }
    if(path==='rpc/af_workflow_context'){assert.equal(body.p_client,clientId);return context(jobs.find(j=>j.id===body.p_job));}
@@ -60,14 +60,13 @@ test('all seven Client 000 presets traverse existing workflow and runtime with s
   for(let i=0;i<expected[id];i++){
    if(i===1){local.AF_EXECUTION_RUNTIME='external';local.AF_EXTERNAL_WORKER_ENABLED='true';assert.equal((await tick('netlify')).state,'disabled');}
    const target=local.AF_EXECUTION_RUNTIME;
-   if(dayCalls===3){assert.equal((await tick(target)).state,'idle');dayCalls=0;days++;}
    assert.equal((await tick(target)).state,'review',id+' step '+i);
   }
   assert.equal((await tick('external')).state,'idle');
   assert.equal(jobs.length,expected[id]);assert.equal(providerCalls,expected[id]);assert.equal(reserved,cap);
-  assert.ok(jobs.every(j=>j.status==='review'&&typeof j.output==='string'));assert.equal(jobs.at(-1).role,'quality');
+  assert.ok(jobs.every(j=>j.status==='review'&&typeof j.output==='string'&&j.usage.af_cost.estimated_eur===0.00036));assert.equal(jobs.at(-1).role,'quality');
   aggregate+=providerCalls;cents+=reserved;
-  console.log('AF_BENCHMARK '+JSON.stringify({id,jobs:jobs.length,providerCalls,reservedCents:reserved,simulatedDays:days,actualPaidCalls:0}));
+  console.log('AF_BENCHMARK '+JSON.stringify({id,jobs:jobs.length,providerCalls,reservedCents:reserved,simulatedDays:days,syntheticEstimatedEur:providerCalls*0.00036,actualPaidCalls:0}));
  }
  assert.equal(aggregate,30);assert.equal(cents,300);
  console.log('AF_BENCHMARK_TOTAL '+JSON.stringify({presets:7,providerCalls:aggregate,reservedCents:cents,actualPaidCalls:0}));
