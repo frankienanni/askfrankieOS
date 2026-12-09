@@ -1,0 +1,4 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {contentDigest,assessRelease,REVIEW_FIELDS} from '../lib/release-checks.mjs';
+test('all release evidence must match the exact revision and no release is executed',()=>{const output='Draft',digest=contentDigest(output),base={output,review:{digest,independent:true,kind:'verified_review',checks:Object.fromEntries(REVIEW_FIELDS.map(k=>[k,true]))},archive:{digest,kind:'verified_external_archive',readbackVerified:true},approval:{digest,authorised:true},entitled:true};assert.equal(assessRelease(base).eligible,true);assert.equal(assessRelease(base).externalExecutionEnabled,false);assert.equal(assessRelease({...base,output:'Edited'}).eligible,false);for(const key of ['review','archive','approval','entitled'])assert.equal(assessRelease({...base,[key]:null}).eligible,false)});
