@@ -7,7 +7,7 @@ import {FOUNDER_ID as clientId} from '../lib/tenant.mjs';
 const uuid=n=>'11111111-1111-4111-8111-'+String(n).padStart(12,'0');
 const profile={identity:'AskFrankie synthetic fixture',audience:'SMEs',voice:'Practical',objectives:'Qualified leads',constraints:'Draft only'};
 const client={id:clientId,name:'AskFrankie'};
-const env={AF_WORKFLOW_ENABLED:'true',AF_WORKFLOW_RESERVE_EUR:'0.1',AI_DAILY_LIMIT:'3',OPENAI_API_KEY:'synthetic',OPENAI_MODEL:'fixture',AF_EXECUTION_RUNTIME:'netlify'};
+const env={AF_WORKFLOW_ENABLED:'true',AF_WORKFLOW_RESERVE_EUR:'0.1',AF_AI_CALL_LIMIT:'3',OPENAI_API_KEY:'synthetic',OPENAI_MODEL:'fixture',AF_EXECUTION_RUNTIME:'netlify'};
 const expected={'content-intelligence':4,'ai-search':4,'brand-review':3,'marketing-council':6,'campaign-launch':7,'lifecycle-email':3,'company-research':3};
 test('all seven Client 000 presets traverse existing workflow and runtime with synthetic dependencies and caps',async()=>{
  let aggregate=0, cents=0;
