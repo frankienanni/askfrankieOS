@@ -34,7 +34,7 @@ test('scheduled public watches require opt-in and valid tenant configuration bef
 test('scheduled watches reuse source query, isolate tenants and only persist candidates',async()=>{
  const B='11111111-1111-4111-8111-111111111111',writes=[];let calls=0;
  const env={AF_CONTEXTUAL_NEWS_ENABLED:'true',AF_CONTEXTUAL_NEWS_WATCH_ENABLED:'true',AF_CONTEXTUAL_NEWS_WATCHES_JSON:JSON.stringify([A,A,B].map(client_id=>({client_id,topic:'tourism',region:'malta'})))};
- const db=async(path,method,body)=>{if(path.startsWith('af_clients?'))return [{id:path.match(/id=eq\.([a-f0-9-]+)/)[1]}];assert.equal(path,'rpc/af_contextual_news_ingest');writes.push(body);return true};
+ const db=async(path,method,body)=>{if(path.startsWith('af_clients?'))return [{id:path.match(/id=eq\.([a-f0-9-]+)/)[1]}];assert.equal(path,'rpc/af_contextual_news_ingest_batch');writes.push(body);return body.p_items.length};
  const r=await collectContextualNewsWatches({db,env,now,fetcher:async()=>{calls++;return Response.json({articles:[{title:'Synthetic tourism',url:'https://example.test/a',seendate:'20261209T120000Z',sourcecountry:'Malta',language:'English'}]})}});
- assert.equal(calls,1);assert.equal(r.watches,2);assert.equal(r.inserted,2);assert.equal(r.verified_opportunities,0);assert.equal(r.external_actions,0);assert.deepEqual(writes.map(x=>x.p_client),[A,B]);assert.ok(writes.every(x=>x.p_seen==='2026-12-09'&&x.p_topic==='tourism'));
+ assert.equal(calls,1);assert.equal(r.watches,2);assert.equal(r.inserted,2);assert.equal(r.verified_opportunities,0);assert.equal(r.external_actions,0);assert.deepEqual(writes.map(x=>x.p_client),[A,B]);assert.ok(writes.every(x=>x.p_items[0].seen_on==='2026-12-09'&&x.p_topic==='tourism'));
 });
