@@ -12,7 +12,7 @@ const ids=['33333333-3333-4333-8333-333333333331','33333333-3333-4333-8333-33333
 const profile={identity:'AskFrankie synthetic fixture',audience:'SMEs',voice:'Practical',objectives:'Test draft only',constraints:'No live actions'};
 test('Client 000 synthetic API -> worker -> provider -> review -> founder approval',async()=>{
  const originalFetch=globalThis.fetch, saved={...process.env};
- Object.assign(process.env,{SUPABASE_URL:'https://mock.invalid',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-server',OWNER_EMAIL:'owner@example.test',OWNER_USER_ID:A,OPENAI_API_KEY:'test-key',OPENAI_MODEL:'test-model',AF_WORKFLOW_ENABLED:'true',AF_WORKFLOW_RESERVE_EUR:'0.1',AI_DAILY_LIMIT:'3',AF_EXECUTION_RUNTIME:'netlify',AF_EXTERNAL_WORKER_ENABLED:'false',AF_STRICT_SESSION_CHECK:'false',AF_PRIVILEGED_MFA_REQUIRED:'false',AF_ROUTING_MODELS:'',AF_MODEL_ROUTING_ENABLED:'false',AF_PROMPT_CACHE_ACCOUNTING_ENABLED:'false'});
+ Object.assign(process.env,{SUPABASE_URL:'https://mock.invalid',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-server',OWNER_EMAIL:'owner@example.test',OWNER_USER_ID:A,OPENAI_API_KEY:'test-key',OPENAI_MODEL:'test-model',AF_WORKFLOW_ENABLED:'true',AF_WORKFLOW_RESERVE_EUR:'0.1',AF_AI_CALL_LIMIT:'3',AF_EXECUTION_RUNTIME:'netlify',AF_EXTERNAL_WORKER_ENABLED:'false',AF_STRICT_SESSION_CHECK:'false',AF_PRIVILEGED_MFA_REQUIRED:'false',AF_ROUTING_MODELS:'',AF_MODEL_ROUTING_ENABLED:'false',AF_PROMPT_CACHE_ACCOUNTING_ENABLED:'false'});
  let jobs=[], reserved=0, cap=0, providerCalls=0, badProvider=false, version=1, mismatch=false;
  const requests=[];
  globalThis.fetch=async(input,opts={})=>{
