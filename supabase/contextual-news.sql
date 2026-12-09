@@ -32,4 +32,18 @@ begin
 end $$;
 revoke execute on function public.af_contextual_news_ingest(uuid,text,text,date,text,text,text,text) from public,anon,authenticated;
 grant execute on function public.af_contextual_news_ingest(uuid,text,text,date,text,text,text,text) to service_role;
+-- One bounded, atomic database call per tenant and public query.
+create or replace function public.af_contextual_news_ingest_batch(p_client uuid,p_topic text,p_region text,p_items jsonb)
+returns integer language plpgsql security invoker set search_path=public as $
+declare item jsonb; inserted int:=0;
+begin
+ if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items)>10 then return 0;end if;
+ for item in select value from jsonb_array_elements(p_items) loop
+ if jsonb_typeof(item) is distinct from 'object' or coalesce(item->>'seen_on','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} then continue;end if;
+ if public.af_contextual_news_ingest(p_client,item->>'title',item->>'url',(item->>'seen_on')::date,item->>'country',item->>'language',p_topic,p_region) then inserted:=inserted+1;end if;
+ end loop;
+ return inserted;
+end $;
+revoke execute on function public.af_contextual_news_ingest_batch(uuid,text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.af_contextual_news_ingest_batch(uuid,text,text,jsonb) to service_role;
 commit;
