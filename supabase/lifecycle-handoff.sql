@@ -46,12 +46,12 @@ begin
  and exists(select 1 from public.af_cdp_crm_links l join public.af_social_leads s on s.client_id=l.client_id and s.id=l.lead_id and s.status='won' where l.client_id=e.client_id and l.customer_id=e.customer_id)
  and not exists(select 1 from public.af_cdp_conversions r where r.client_id=e.client_id and r.customer_id=e.customer_id and r.kind='refund' and r.occurred_at>=e.occurred_at);
  if cohort<10 then return jsonb_build_object('state','prepared','internal_tasks',tasks,'workflow','insufficient_aggregate');end if;
- obj:='Lifecycle post-acquisition / closed UTC week '+(monday-7)::text;
+ obj:='Lifecycle post-acquisition / closed UTC week '||(monday-7)::text;
  if exists(select 1 from public.af_workflows where client_id=p_client and objective=obj) then return jsonb_build_object('state','prepared','internal_tasks',tasks,'workflow','already_exists');end if;
  select max(version) into ver from public.af_director_profiles where client_id=p_client;
  if ver is null or exists(select 1 from unnest(array['sales','marketing','social','analytics','operations','quality']) r(role) where not public.af_service_entitled(p_client,r.role) or not exists(select 1 from public.af_client_agents a where a.client_id=p_client and a.role=r.role and a.enabled)) then return jsonb_build_object('state','prepared','internal_tasks',tasks,'workflow','specialist_unavailable');end if;
  wid:=public.af_workflow_create(p_client,ver,obj,null,jsonb_build_array(
- jsonb_build_object('role','sales','brief','Recorded aggregate: '+cohort::text+' first payments linked to won CRM leads in the closed UTC week. No individual data. Review current eligibility, consent, service milestones and source completeness; payment does not prove service completion.','depends_on','[]'::jsonb),
+ jsonb_build_object('role','sales','brief','Recorded aggregate: '||cohort::text||' first payments linked to won CRM leads in the closed UTC week. No individual data. Review current eligibility, consent, service milestones and source completeness; payment does not prove service completion.','depends_on','[]'::jsonb),
  jsonb_build_object('role','marketing','brief','Propose consent-aware post-acquisition, satisfaction, renewal, retention, upsell and referral strategy; no contact or review gating. Hold if current evidence unavailable.','depends_on','[1]'::jsonb),
  jsonb_build_object('role','social','brief','Draft consented case study, neutral review and useful SEO content concepts; no identifiable customer assets or publication.','depends_on','[1,2]'::jsonb),
  jsonb_build_object('role','analytics','brief','Propose retention, repeat purchase, LTV and referral measures; no invented metrics or causal claims.','depends_on','[1,2,3]'::jsonb),
