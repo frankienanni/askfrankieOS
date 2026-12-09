@@ -13,6 +13,7 @@ begin
  if public.af_contextual_news_ingest(c,'Duplicate',u,today,'Malta','English','tourism','MT') then raise exception 'Duplicate source accepted';end if;
  if public.af_contextual_news_ingest(other,'No entitlement',u,today,'Malta','English','tourism','MT') then raise exception 'Unauthorized client accepted';end if;
  if public.af_contextual_news_ingest(c,'Stale','https://example.test/stale',today-8,'Malta','English','tourism','MT') or public.af_contextual_news_ingest(c,'Unsafe','http://example.test/a',today,'Malta','English','tourism','MT') then raise exception 'Invalid source accepted';end if;
+ if public.af_contextual_news_ingest_batch(c,'tourism','MT',jsonb_build_array(jsonb_build_object('title','Batch fixture','url','https://example.test/batch','seen_on',today::text,'country','Malta','language','English'),jsonb_build_object('title','Duplicate','url',u,'seen_on',today::text,'country','Malta','language','English')))<>1 then raise exception 'Batch dedupe failed';end if;
  update public.af_corporate_control set ai_paused=true where id=true;
  if public.af_contextual_news_ingest(c,'Paused','https://example.test/paused',today,'Malta','English','tourism','MT') then raise exception 'Pause bypassed';end if;
  if has_function_privilege('authenticated','public.af_contextual_news_ingest(uuid,text,text,date,text,text,text,text)','EXECUTE') or has_table_privilege('authenticated','public.af_contextual_news_receipts','SELECT') then raise exception 'Privilege leak';end if;
