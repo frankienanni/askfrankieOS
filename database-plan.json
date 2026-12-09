@@ -227,7 +227,7 @@
     },
     {
       "path": "supabase/contextual-news.sql",
-      "sha256": "ce362c434aafd43262c20a20fee83cc72044f1491bbbb5e4e1f3db13d01ce678",
+      "sha256": "042b20bbc2dcaa4fd118b13c893af0c4fe3b038865314cec39a1fdda3d6094db",
       "name": "af_os_45_contextual_news"
     }
   ]
