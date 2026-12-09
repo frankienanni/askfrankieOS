@@ -132,3 +132,14 @@ jobs:
           docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error --dbname=askfrankie_restore < /tmp/askfrankie-fixture.dump
           psql -v ON_ERROR_STOP=1 -d askfrankie_restore -c "select count(*) from public.af_release_revisions"
           test "$(psql -Atc 'select count(*) from public.af_client_reports')" = "$(psql -d askfrankie_restore -Atc 'select count(*) from public.af_client_reports')"
+
+  lifecycle_browser:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/release/af-dec10-lifecycle-integrated' || github.base_ref == 'main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: google-chrome --version
+      - run: node scripts/lifecycle-browser-smoke.mjs
