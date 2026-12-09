@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MARKETING_PRESETS,marketingPreset} from '../public/marketing-presets.js';
 import {workflowPlan,workflowAction} from '../lib/workflow.mjs';
-test('all seven marketing presets satisfy existing workflow contract',()=>{
- assert.equal(MARKETING_PRESETS.length,7);
+test('all nine marketing presets satisfy existing workflow contract',()=>{
+ assert.equal(MARKETING_PRESETS.length,9);
  for(const {id} of MARKETING_PRESETS){
   const p=marketingPreset(id);
   const plan=workflowPlan({objective:'Synthetic client 000 evidence review',steps:p.steps});
@@ -29,4 +29,16 @@ test('preset submission cannot bypass existing founder confirmation',async()=>{
  const db=()=>{throw Error('unexpected DB access')};
  const r=await workflowAction({action:'workflow_create',objective:'Fixture',steps:p.steps},{db,respond:(body,status)=>({body,status}),client:{id:'00000000-0000-4000-8000-000000000000'}});
  assert.equal(r.status,409);
+});
+
+test('contextual lifecycle presets use evidence, benefit and confirmed post-sale milestones',()=>{
+ const a=marketingPreset('contextual-lifecycle-acquisition'),p=marketingPreset('lifecycle-post-acquisition');
+ assert.equal(a.steps.length,7);assert.equal(p.steps.length,5);
+ assert.match(a.steps[0].brief,/observed sentiment/);
+ assert.match(a.steps[0].brief,/no individual or sensitive profiling/i);
+ assert.match(a.steps[1].brief,/genuine benefit/);
+ assert.match(a.steps[6].brief,/confirmed CRM event/);
+ assert.match(p.steps[0].brief,/without evidence/);
+ assert.match(p.steps[1].brief,/without review gating/);
+ assert.match(p.steps[4].brief,/Do not activate/);
 });
