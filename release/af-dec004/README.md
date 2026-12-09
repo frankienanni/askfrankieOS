@@ -30,3 +30,7 @@ Both projects active, PG17.12. OS has four AF tables and only historical `stage_
 ## Validation commands (offline)
 
 OS: `npm run preflight`, `node scripts/release-review.mjs`, `npm test`, `npm run build`, `node scripts/validate-recovered-schema.mjs --check-only`. Native candidate fixture: preload PostgreSQL 17 image and run `node scripts/validate-release-candidate.mjs`; it creates/removes its own network-disabled synthetic container. Paired contract: `node scripts/validate-paired-bridge.mjs <local website checkout>` with injected fake HTTP/DB, no real leads/publication. Website: `npm ci` only in approved no-cost environment, `npm run preflight`, `npm test`, `npm run build`. Full browser, hosted Supabase service and credential checks remain release gates. No production authorization included.
+
+## Roadblock follow-up
+
+See [ROADBLOCKS.md](ROADBLOCKS.md) for paired v2 lifecycle candidate 44 (website migration 07), modern website secret compatibility and remaining release gates. Historical 42 source files remain unchanged; candidate execution plan now contains 44 entries. The old 43-entry test result is historical, not evidence for the added migration. Do not enable import/export until paired review and hosted checks are complete.

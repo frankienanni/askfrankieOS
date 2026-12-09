@@ -17,24 +17,22 @@ const {stageArticle}=await import(local('netlify/functions/os-article-stage.mjs'
 const {publishArticle}=await import(local('netlify/functions/os-article-publication.mjs'));
 const client={id:FOUNDER_ID},other={id:'11111111-1111-4111-8111-111111111111'};
 const bridgeSecret='synthetic-bridge-'.padEnd(44,'b'),stageSecret='synthetic-stage-'.padEnd(44,'s'),publishSecret='synthetic-publish-'.padEnd(44,'p');
-const E={AF_WEBSITE_IMPORT_ENABLED:'true',AF_WEBSITE_EXPORT_URL:'https://website.example.invalid/.netlify/functions/os-leads',AF_WEBSITE_BRIDGE_SECRET:bridgeSecret,AF_ARTICLE_BRIDGE_ENABLED:'true',AF_ARTICLE_STAGE_URL:'https://website.example.invalid/.netlify/functions/os-article-stage',AF_ARTICLE_BRIDGE_SECRET:stageSecret,AF_ARTICLE_PUBLICATION_ENABLED:'true',AF_ARTICLE_PUBLICATION_SECRET:publishSecret};
-const env={AF_WEBSITE_EXPORT_ENABLED:'true',AF_WEBSITE_BRIDGE_SECRET:bridgeSecret,WEBSITE_SUPABASE_SERVICE_ROLE_KEY:'synthetic-server-key',AF_ARTICLE_STAGE_ENABLED:'true',AF_ARTICLE_BRIDGE_SECRET:stageSecret,AF_ARTICLE_PUBLICATION_ENABLED:'true',AF_ARTICLE_PUBLICATION_SECRET:publishSecret};
+const E={AF_WEBSITE_IMPORT_ENABLED:'true',AF_WEBSITE_LIFECYCLE_ENABLED:'true',AF_WEBSITE_EXPORT_URL:'https://website.example.invalid/.netlify/functions/os-leads',AF_WEBSITE_BRIDGE_SECRET:bridgeSecret,AF_ARTICLE_BRIDGE_ENABLED:'true',AF_ARTICLE_STAGE_URL:'https://website.example.invalid/.netlify/functions/os-article-stage',AF_ARTICLE_BRIDGE_SECRET:stageSecret,AF_ARTICLE_PUBLICATION_ENABLED:'true',AF_ARTICLE_PUBLICATION_SECRET:publishSecret};
+const env={AF_WEBSITE_EXPORT_ENABLED:'true',AF_WEBSITE_LIFECYCLE_ENABLED:'true',AF_WEBSITE_BRIDGE_SECRET:bridgeSecret,WEBSITE_SUPABASE_SERVICE_ROLE_KEY:'synthetic-server-key',AF_ARTICLE_STAGE_ENABLED:'true',AF_ARTICLE_BRIDGE_SECRET:stageSecret,AF_ARTICLE_PUBLICATION_ENABLED:'true',AF_ARTICLE_PUBLICATION_SECRET:publishSecret};
 const respond=(body,status=200)=>({body,status});
 // Catch any accidental use of the global transport before it can touch a service.
 globalThis.fetch=async()=>{throw Error('Network disabled for paired test')};
-test('website export -> OS import: Client 000 only, consent, duplicate handling, dedicated project',async()=>{
- let external=0,reads=0,seen=new Set();
- const row={id:7,created_at:'2026-01-01T00:00:00Z',name:'Synthetic fixture',email:'fixture@example.invalid',problem:'Test',privacy_acknowledged:true,marketing_opt_in:false,source:'askfrankie-website',utm_campaign:'test-1'};
- const db=async(path,method,body)=>{assert.equal(path,'rpc/af_import_website_page');assert.equal(method,'POST');assert.equal(body.p_rows[0].marketing_opt_in,false);assert.equal(body.p_rows[0].source,'askfrankie-website');const inserted=body.p_rows.filter(x=>!seen.has(x.id));inserted.forEach(x=>seen.add(x.id));return inserted.length};
- const fetcher=async(url,opts)=>{external++;assert.equal(new URL(url).hostname,'website.example.invalid');return exportLeads(new Request(url,opts),{env,fetcher:async(dbUrl,dbOpts)=>{reads++;assert.equal(new URL(dbUrl).hostname,'clzuuhnlpbqkdvwouuxe.supabase.co');assert.equal(new URL(dbUrl).searchParams.get('privacy_acknowledged'),'eq.true');assert.equal(new URL(dbUrl).searchParams.get('source'),'eq.askfrankie-website');assert.equal(dbOpts.headers.apikey,'synthetic-server-key');return Response.json([row])}})};
+test('paired v2 transport: import, later correction, removal and replay gate (mock DB)',async()=>{
+ let external=0,reads=0,revision=0,head=1,stored=null;const stream='55555555-5555-4555-8555-555555555555';
+ let row={id:7,created_at:'2026-01-01T00:00:00Z',name:'Synthetic fixture',email:'fixture@example.invalid',problem:'Test',privacy_acknowledged:true,marketing_opt_in:true,source:'askfrankie-website',utm_campaign:'test-1'};
+ const db=async(path,method,body)=>{if(path.startsWith('af_website_sync_state?'))return [{stream:revision?stream:null,revision}];assert.equal(path,'rpc/af_apply_website_lifecycle');assert.equal(body.p_after,revision);assert.equal(body.p_stream,stream);const r=body.p_rows[0];let inserted=0,changed=0,removed=0;if(r){if(r.operation==='remove'){stored=null;removed=1}else{inserted=stored?0:1;changed=stored?1:0;stored=r.lead}revision=r.revision}return {inserted,changed,removed,revision}};
+ const fetcher=async(url,opts)=>{external++;assert.equal(new URL(url).hostname,'website.example.invalid');return exportLeads(new Request(url,opts),{env,fetcher:async(dbUrl,dbOpts)=>{reads++;assert.equal(new URL(dbUrl).hostname,'clzuuhnlpbqkdvwouuxe.supabase.co');assert.equal(JSON.parse(dbOpts.body).p_after,revision);return Response.json({stream,head,rows:head>revision?[{source_id:7,revision:head,operation:row?'upsert':'remove',lead:row}]:[]})}})};
  const ctx={db,respond,client,E,fetcher},body={action:'website_import',confirm:true};
- assert.equal((await websiteAction(body,{...ctx,client:other})).status,404);
- assert.equal((await websiteAction({...body,confirm:false},ctx)).status,409);
- assert.equal((await websiteAction(body,{...ctx,E:{...E,AF_WEBSITE_IMPORT_ENABLED:'false'}})).status,409);assert.equal(external,0);
- const wrong=await websiteAction(body,{...ctx,E:{...E,AF_WEBSITE_BRIDGE_SECRET:'x'.repeat(44)}});assert.equal(wrong.status,502);assert.equal(reads,0);
- const first=await websiteAction(body,ctx);assert.equal(first.body.imported,1);assert.equal(first.body.alreadyImported,0);
- const retry=await websiteAction(body,ctx);assert.equal(retry.body.imported,0);assert.equal(retry.body.alreadyImported,1);
- assert.equal(seen.size,1);assert.equal(reads,2);
+ assert.equal((await websiteAction(body,{...ctx,client:other})).status,404);assert.equal((await websiteAction({...body,after:0},ctx)).status,409);assert.equal(external,0);
+ assert.equal((await websiteAction(body,ctx)).body.inserted,1);assert.equal(stored.marketing_opt_in,true);
+ row={...row,marketing_opt_in:false};head=2;assert.equal((await websiteAction(body,ctx)).body.changed,1);assert.equal(stored.marketing_opt_in,false);
+ row=null;head=3;assert.equal((await websiteAction(body,ctx)).body.removed,1);assert.equal(stored,null);
+ assert.equal((await websiteAction(body,ctx)).body.remaining,false);assert.equal(revision,3);assert.equal(reads,4);
 });
 test('OS article staging -> website readback: authority, digest, unpublished default and explicit publication command',async()=>{
  const id='22222222-2222-4222-8222-222222222222',article={slug:'synthetic-test',locale:'en',title:'Fixture',summary:'Synthetic only',body:'No external action'};

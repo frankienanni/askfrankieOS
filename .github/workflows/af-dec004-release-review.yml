@@ -1,12 +1,12 @@
 name: AF-DEC-004 isolated release review
 on:
   push:
-    branches: [release/af-dec004-os-review]
+    branches: [release/af-dec004-roadblocks-os]
 permissions:
   contents: read
 jobs:
   review:
-    if: github.ref == 'refs/heads/release/af-dec004-os-review'
+    if: github.ref == 'refs/heads/release/af-dec004-roadblocks-os'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

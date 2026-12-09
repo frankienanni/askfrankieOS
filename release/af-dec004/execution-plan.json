@@ -393,6 +393,15 @@
       "path": "docs/recovery/af-dec003-foundation-acl.sql",
       "sha256": "6589efbf58bceacedec8bd8f66d4a63f42b2be72cf60ee4a1d7dc156e154c370",
       "kind": "acl-repair-review-candidate"
+    },
+    {
+      "number": 44,
+      "name": "af_os_44_website_lifecycle",
+      "source_path": "release/af-dec004/44-website-lifecycle-review.sql",
+      "source_sha256": "3dcc0c1f795a0d57f7602fe6f26cd0e12c03622bcf9dd7396f2b19cbfc586846",
+      "path": "release/af-dec004/44-website-lifecycle-review.sql",
+      "sha256": "3dcc0c1f795a0d57f7602fe6f26cd0e12c03622bcf9dd7396f2b19cbfc586846",
+      "kind": "privacy-lifecycle-review-candidate"
     }
   ]
 }

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {inspectRelease} from './release-review.mjs';
 const root=new URL('../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
 const review=inspectRelease([{name:'stage_shared_website_leads'}]);
-assert.equal(review.productionAuthorized,false);assert.equal(review.pending.length,43);
+assert.equal(review.productionAuthorized,false);assert.equal(review.pending.length,44);
 assert.equal(process.argv.length,2,'No arguments or connection settings accepted');
 assert.ok(!process.env.DOCKER_HOST&&!process.env.DOCKER_CONTEXT,'Use local Docker only');
 const name='af-dec004-'+randomUUID().slice(0,12),db='af_release_fixture',restored='af_release_restore';
@@ -26,6 +26,7 @@ try{
  sql(read('tests/sql/supabase-fixture.sql'));
  sql(`create role migration_operator nologin;
  grant usage,create on schema public to migration_operator;
+ grant create on database af_release_fixture to migration_operator;
  grant usage on schema auth,storage to migration_operator;
  grant usage on schema auth to service_role;
  grant references(id) on auth.users to migration_operator;
@@ -72,8 +73,8 @@ try{
   if has_function_privilege('service_role','public.af_social_claim()','EXECUTE') then raise exception 'Legacy publication claim re-enabled';end if;
   if not (has_column_privilege('service_role','auth.sessions','id','SELECT') and has_column_privilege('service_role','auth.sessions','user_id','SELECT')) then raise exception 'Narrow session grants missing';end if;
  end $$;`;
- sql(safety);assert.equal(sql('select id,source from public.leads;'),leadBefore);
- assert.equal(sql("select count(*) from pg_tables where schemaname='public' and tablename like 'af#_%' escape '#';"),'94');
+ sql(safety);sql(read('tests/sql/website-lifecycle-checks.sql'));console.log('PASS isolated OS lifecycle correction/removal/replay');assert.equal(sql('select id,source from public.leads;'),leadBefore);
+ assert.equal(sql("select count(*) from pg_tables where schemaname='public' and tablename like 'af#_%' escape '#';"),'96');
  assert.equal(sql("select count(*) from pg_class c where c.oid in ('public.af_os_jobs'::regclass,'public.af_os_ledger'::regclass,'public.af_os_daily'::regclass,'public.af_os_metrics'::regclass) and has_table_privilege('service_role',c.oid,'DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN');"),'0');
  sql("insert into storage.objects(bucket_id,name) values('af-client-assets','synthetic');");
  assert.equal(sql("set role authenticated; select count(*) from storage.objects where bucket_id='af-client-assets';"),'0');
@@ -81,6 +82,6 @@ try{
  docker(['exec',name,'pg_dump','-U','postgres','-d',db,'--format=custom','-f','/tmp/release-fixture.dump']);
  docker(['exec',name,'createdb','-U','postgres',restored]);docker(['exec',name,'pg_restore','-U','postgres','--exit-on-error','-d',restored,'/tmp/release-fixture.dump']);
  sql(safety,false,restored);assert.equal(sql('select id,source from public.leads;',false,restored),leadBefore);
- assert.equal(sql('select count(*) from supabase_migrations.schema_migrations;',false,restored),'44');
- console.log(JSON.stringify({synthetic:true,applied:43,osTables:94,managedStorageGuard:true,sourceLeadPreserved:true,restorePassed:true,historyPending:0,productionAuthorized:false}));
+ assert.equal(sql('select count(*) from supabase_migrations.schema_migrations;',false,restored),'45');
+ console.log(JSON.stringify({synthetic:true,applied:44,osTables:96,lifecycleChecks:true,managedStorageGuard:true,sourceLeadPreserved:true,restorePassed:true,historyPending:0,productionAuthorized:false}));
 }finally{if(started)docker(['rm','-f',name])}
