@@ -1,3 +1,4 @@
+import {contextualAction} from '../../lib/contextual-opportunity.mjs';
 import {dailyCallLimit,validCallLimit,directReserve,captureAiUsage} from '../../lib/ai-expenses.mjs';
 import {retentionAction} from '../../lib/subscription-retention.mjs';
 import {researchAction} from '../../lib/market-research.mjs';
@@ -42,6 +43,7 @@ export default async function(req){try{
  if(typeof b.action==='string'&&b.action.startsWith('portal_admin_'))return await portalAdminAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('governance_'))return await governanceAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('website_'))return await websiteAction(b,{db,respond,client,E});
+ if(typeof b.action==='string'&&b.action.startsWith('contextual_'))return await contextualAction(b,{db,respond,client,env:E});
  if(typeof b.action==='string'&&b.action.startsWith('audience_'))return await audienceAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('workflow_'))return await workflowAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('release_'))return await releaseAction(b,{db,respond,client,E});

@@ -219,6 +219,16 @@
       "path": "supabase/ai-expense-admission.sql",
       "sha256": "3b2b1d220d6c1f5a5505507edc67c76919cd99ab9c57c9c552933d37c6655f9b",
       "name": "af_os_43_ai_expense_admission"
+    },
+    {
+      "path": "supabase/lifecycle-handoff.sql",
+      "sha256": "860c2e000ece3ae198e2359698efc139f9bc1354e61ab1d8d6fb49ca68208f23",
+      "name": "af_os_44_lifecycle_handoff"
+    },
+    {
+      "path": "supabase/contextual-news.sql",
+      "sha256": "eb04231aaab1e28928667b80b38dbeef9a564ccc56b9acf102faddf02ebd3759",
+      "name": "af_os_45_contextual_news"
     }
   ]
 }

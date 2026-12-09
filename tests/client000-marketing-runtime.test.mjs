@@ -8,8 +8,8 @@ const uuid=n=>'11111111-1111-4111-8111-'+String(n).padStart(12,'0');
 const profile={identity:'AskFrankie synthetic fixture',audience:'SMEs',voice:'Practical',objectives:'Qualified leads',constraints:'Draft only'};
 const client={id:clientId,name:'AskFrankie'};
 const env={AF_WORKFLOW_ENABLED:'true',AF_WORKFLOW_RESERVE_EUR:'0.1',AF_AI_CALL_LIMIT:'-1',AF_AI_EUR_RATES_JSON:JSON.stringify({fixture:{input:2,output:8,evidence_ref:'synthetic only'}}),OPENAI_API_KEY:'synthetic',OPENAI_MODEL:'fixture',AF_EXECUTION_RUNTIME:'netlify'};
-const expected={'content-intelligence':4,'ai-search':4,'brand-review':3,'marketing-council':6,'campaign-launch':7,'lifecycle-email':3,'company-research':3};
-test('all seven Client 000 presets traverse existing workflow and runtime with synthetic dependencies and caps',async()=>{
+const expected={'content-intelligence':4,'ai-search':4,'brand-review':3,'marketing-council':6,'campaign-launch':7,'lifecycle-email':3,'company-research':3,'contextual-lifecycle-acquisition':8,'lifecycle-post-acquisition':6};
+test('all nine Client 000 presets traverse existing workflow and runtime with synthetic dependencies and caps',async()=>{
  let aggregate=0, cents=0;
  for(const {id} of MARKETING_PRESETS){
   const preset=marketingPreset(id);let jobs=[],reserved=0,dayCalls=0,providerCalls=0,days=1,cap=0;
@@ -68,6 +68,6 @@ test('all seven Client 000 presets traverse existing workflow and runtime with s
   aggregate+=providerCalls;cents+=reserved;
   console.log('AF_BENCHMARK '+JSON.stringify({id,jobs:jobs.length,providerCalls,reservedCents:reserved,simulatedDays:days,syntheticEstimatedEur:providerCalls*0.00036,actualPaidCalls:0}));
  }
- assert.equal(aggregate,30);assert.equal(cents,300);
- console.log('AF_BENCHMARK_TOTAL '+JSON.stringify({presets:7,providerCalls:aggregate,reservedCents:cents,actualPaidCalls:0}));
+ assert.equal(aggregate,44);assert.equal(cents,440);
+ console.log('AF_BENCHMARK_TOTAL '+JSON.stringify({presets:9,providerCalls:aggregate,reservedCents:cents,actualPaidCalls:0}));
 });
