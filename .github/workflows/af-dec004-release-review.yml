@@ -1,0 +1,27 @@
+name: AF-DEC-004 isolated release review
+on:
+  push:
+    branches: [release/af-dec004-os-review]
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/release/af-dec004-os-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run preflight
+      - run: node scripts/release-review.mjs
+      - run: node scripts/validate-recovered-schema.mjs --check-only
+      - run: npm test
+      - run: npm run build
+      - run: |
+          for f in lib/*.mjs netlify/functions/*.mjs public/*.js scripts/*.mjs engine/*.mjs; do node --check "$f"; done
+      - run: docker pull postgres:17
+      - run: node scripts/validate-release-candidate.mjs
