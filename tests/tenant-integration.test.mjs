@@ -7,11 +7,11 @@ import {profileSnapshot,jobInput} from '../lib/tenant.mjs';
 const a='00000000-0000-4000-8000-000000000000',b='11111111-1111-4111-8111-111111111111',record='22222222-2222-4222-8222-222222222222';
 const p={identity:'A',audience:'Audience',voice:'Voice',objectives:'Goal',constraints:'Limits'};
 test('scoped HTTP endpoints: same-name tenants, foreign ID, owner check, creation and asset list',async()=>{
- const original=globalThis.fetch, saved={...process.env};Object.assign(process.env,{SUPABASE_URL:'https://mock.invalid',SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'server',OWNER_EMAIL:'owner@example.test',OWNER_USER_ID:a});
+ const original=globalThis.fetch, saved={...process.env};Object.assign(process.env,{SUPABASE_URL:'https://mock.invalid',SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'server',OWNER_EMAIL:'owner@example.test',OWNER_USER_ID:a,AF_ASSET_ACCESS_ENABLED:'true',AF_STORAGE_POLICY_MODE:'restrictive'});
  const calls=[];const rows=[{id:a,name:'Same name',status:'active'},{id:b,name:'Same name',status:'active'}];
  globalThis.fetch=async (input,opts={})=>{const u=new URL(input),path=u.pathname,method=opts.method||'GET',body=opts.body?JSON.parse(opts.body):null;calls.push({path,method,query:u.searchParams,body});
  if(path==='/auth/v1/user')return Response.json({id:a,email:'owner@example.test',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false});
- const table=path.split('/').at(-1);if(table==='af_clients')return Response.json(rows.filter(x=>u.searchParams.get('id')==='eq.'+x.id));
+ const table=path.split('/').at(-1);if(table==='af_asset_storage_mode')return Response.json('restrictive');if(table==='af_clients')return Response.json(rows.filter(x=>u.searchParams.get('id')==='eq.'+x.id));
  if(table==='af_director_profiles')return Response.json([{client_id:a,version:1,profile:p}]);
  if(method==='POST')return Response.json([body]);
  if(table==='af_os_jobs'&&u.searchParams.has('id'))return Response.json(u.searchParams.get('client_id')==='eq.'+b?[{id:record,client_id:b,status:'review'}]:[]);

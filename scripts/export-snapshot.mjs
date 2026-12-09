@@ -1,3 +1,4 @@
+import {assertAssetStorage} from '../lib/asset-storage-guard.mjs';
 // Run from a controlled backup host, never from a browser or unapproved production session.
 import {execFileSync} from 'node:child_process';
 import {mkdtemp,readFile,writeFile,rm,stat} from 'node:fs/promises';
@@ -19,6 +20,7 @@ async function main(){
  if((await stat(dump)).size>max)throw Error('Database exceeds bounded backup size');
  const files=[{path:'database.dump',bytes:await readFile(dump)}];let total=files[0].bytes.length;
  for(const a of before){if(a.object_path!==a.client_id+'/'+a.id||!/^[a-f0-9-]{36}\/[a-f0-9-]{36}$/i.test(a.object_path)||!Number.isSafeInteger(Number(a.byte_length))||Number(a.byte_length)<1||Number(a.byte_length)>max-total)throw Error('Asset manifest invalid or backup exceeds size');
+ await assertAssetStorage(async(path,method,body)=>{const check=await fetch(u.origin+'/rest/v1/'+path,{method,headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(6000)});if(!check.ok)throw Error('Storage guard unavailable');return check.json()},E);
  const r=await fetch(u.origin+'/storage/v1/object/af-client-assets/'+a.object_path,{headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY},redirect:'error',signal:AbortSignal.timeout(20000)});
  if(!r.ok)throw Error('Asset readback failed');const bytes=Buffer.from(await r.arrayBuffer());if(bytes.length!==Number(a.byte_length)||hash(bytes)!==a.sha256)throw Error('Asset integrity failure');total+=bytes.length;files.push({path:'storage/'+a.object_path,bytes})}
  if(JSON.stringify(readManifest())!==JSON.stringify(before))throw Error('Asset manifest changed during backup; repeat in controlled maintenance window');
