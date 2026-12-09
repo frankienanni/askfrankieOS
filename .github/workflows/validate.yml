@@ -1,9 +1,9 @@
 name: AskFrankie OS validation
 on:
   push:
-    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses]
+    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses, feature/lifecycle-contextual-sentiment]
   pull_request:
-    branches: [main, feature/social-automation-engine]
+    branches: [main, feature/social-automation-engine, feature/unlimited-ai-client-expenses]
   workflow_dispatch:
 permissions:
   contents: read
