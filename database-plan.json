@@ -224,6 +224,11 @@
       "path": "supabase/lifecycle-handoff.sql",
       "sha256": "860c2e000ece3ae198e2359698efc139f9bc1354e61ab1d8d6fb49ca68208f23",
       "name": "af_os_44_lifecycle_handoff"
+    },
+    {
+      "path": "supabase/contextual-news.sql",
+      "sha256": "ce362c434aafd43262c20a20fee83cc72044f1491bbbb5e4e1f3db13d01ce678",
+      "name": "af_os_45_contextual_news"
     }
   ]
 }
