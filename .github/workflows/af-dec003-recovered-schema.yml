@@ -1,0 +1,25 @@
+name: AF-DEC-003 isolated recovery validation
+on:
+  push:
+    branches: [feature/af-dec003-recovery-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovered-schema:
+    if: github.ref == 'refs/heads/feature/af-dec003-recovery-validation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/validate-recovered-schema.mjs
+      - run: node scripts/validate-recovered-schema.mjs --check-only
+      - run: npm test
+      - run: npm run build
+      - run: docker pull postgres:17
+      - run: node scripts/validate-recovered-schema.mjs
