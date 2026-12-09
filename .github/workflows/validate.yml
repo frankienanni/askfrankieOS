@@ -1,7 +1,7 @@
 name: AskFrankie OS validation
 on:
   push:
-    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime]
+    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses]
   pull_request:
     branches: [main, feature/social-automation-engine]
   workflow_dispatch:
@@ -115,6 +115,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/sql/phase30-checks.sql
           psql -v ON_ERROR_STOP=1 -f supabase/phase31-retention.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/phase31-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/ai-expense-admission.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/ai-expense-checks.sql
           # Actual isolated database dump and restore; no production credentials.
           # Match client binaries to the PostgreSQL 17 service version.
           PG_CONTAINER=${{ job.services.postgres.id }}
