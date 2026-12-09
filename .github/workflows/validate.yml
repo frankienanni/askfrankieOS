@@ -1,7 +1,7 @@
 name: AskFrankie OS validation
 on:
   push:
-    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses, feature/lifecycle-contextual-sentiment]
+    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses, feature/lifecycle-contextual-sentiment, release/af-dec10-lifecycle-integrated]
   pull_request:
     branches: [main, feature/social-automation-engine, feature/unlimited-ai-client-expenses]
   workflow_dispatch:
@@ -52,8 +52,11 @@ jobs:
             exit 1
           fi
           psql -v ON_ERROR_STOP=1 -c "insert into public.af_legacy_client_map values('Legacy B','11111111-1111-4111-8111-111111111111')"
+          # Reproduce the observed pre-existing empty private OS asset bucket.
+          psql -v ON_ERROR_STOP=1 -c "insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing"
           psql -v ON_ERROR_STOP=1 -f supabase/tenant-isolation.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/tenant-checks.sql
+          test "$(psql -Atc \"select count(*) from storage.buckets where id='af-client-assets' and not public\")" = 1
 
           psql -v ON_ERROR_STOP=1 -f supabase/client-reports.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/reporting-checks.sql
