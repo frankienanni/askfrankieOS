@@ -222,7 +222,7 @@
     },
     {
       "path": "supabase/lifecycle-handoff.sql",
-      "sha256": "143490a199badfaac8406dc2a2635d5ac339efdd577cb2df478cbca8e4169503",
+      "sha256": "860c2e000ece3ae198e2359698efc139f9bc1354e61ab1d8d6fb49ca68208f23",
       "name": "af_os_44_lifecycle_handoff"
     }
   ]
