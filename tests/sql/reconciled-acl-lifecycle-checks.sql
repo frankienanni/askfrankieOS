@@ -1,7 +1,7 @@
 -- Disposable fixture. No real contact, customer or provider data.
 begin;
 -- Assert actual privilege reduction before any synthetic data is added.
-do $ declare t text; p text; begin
+do $$ declare t text; p text; begin
  foreach t in array array['af_os_daily','af_os_jobs','af_os_ledger','af_os_metrics'] loop
   foreach p in array array['DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
    if has_table_privilege('service_role','public.'||t,p) then raise exception 'Excess privilege: % %',t,p; end if;
@@ -10,8 +10,8 @@ do $ declare t text; p text; begin
    if not has_table_privilege('service_role','public.'||t,p) then raise exception 'Missing privilege: % %',t,p; end if;
   end loop;
  end loop;
-end $;
-do $ declare c constant uuid:='00000000-0000-4000-8000-000000000000'; stream constant uuid:='77777777-7777-4777-8777-777777777779'; l jsonb; lid uuid; a text; k text; r jsonb; i int; opted uuid; removed uuid; eligible uuid;
+end $$;
+do $$ declare c constant uuid:='00000000-0000-4000-8000-000000000000'; stream constant uuid:='77777777-7777-4777-8777-777777777779'; l jsonb; lid uuid; a text; k text; r jsonb; i int; opted uuid; removed uuid; eligible uuid;
 begin
  update public.af_corporate_control set ai_paused=false where id=true;
  update public.af_client_governance set daily_ai_calls=-1,ai_paused=false where client_id=c;
