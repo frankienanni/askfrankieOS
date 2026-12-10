@@ -1,6 +1,8 @@
 // Isolated Supabase Auth + PostgREST + OS handler integration. Never target a hosted project.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {inspectUnified} from './unified-release-review.mjs';
 import {randomBytes} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 const status=JSON.parse(await readFile(process.argv[2],'utf8'));
@@ -10,12 +12,13 @@ assert.ok(loopback(api)&&loopback(dbUrl)&&api.protocol==='http:'&&['postgres:','
 assert.ok(status.ANON_KEY&&status.SERVICE_ROLE_KEY,'Legacy local test JWT keys required');
 const psql=(args)=>execFileSync('psql',[status.DB_URL,'-v','ON_ERROR_STOP=1',...args],{stdio:['ignore','pipe','pipe']}).toString().trim();
 assert.match(psql(['-Atc',"show server_version"]),/^17\./);
-const plan=JSON.parse(await readFile(new URL('../database-plan.json',import.meta.url),'utf8'));
-assert.equal(plan.migrations.length,45);
+const review=inspectUnified([{name:'stage_shared_website_leads'}]);const plan={migrations:review.pending};
+assert.equal(plan.migrations.length,47);
 assert.equal(psql(['-Atc',"select count(*) from information_schema.tables where table_schema='public' and table_name like 'af_%'"]),'0','Expected disposable clean database');
 for(const m of plan.migrations){
-  if(m.path==='supabase/tenant-isolation.sql')psql(['-c',"insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing"]);
-  try{psql(['-f',new URL('../'+m.path,import.meta.url).pathname]);}catch(e){console.error('Migration failed: '+m.path+' '+String(e.stderr).slice(-2000));throw Error('Local migration failed');}
+  if(m.number===6)psql(['-c',"insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing; create policy af_assets_no_direct_user on storage.objects as restrictive for all to anon,authenticated using(bucket_id<>'af-client-assets') with check(bucket_id<>'af-client-assets')"]);
+  if(m.number===23)psql(['-c','grant usage on schema auth to service_role']);
+  try{psql(['-f',fileURLToPath(new URL('../'+m.path,import.meta.url))]);}catch(e){console.error('Migration failed: '+m.path+' '+String(e.stderr).slice(-2000));throw Error('Local migration failed');}
 }
 psql(['-c',"notify pgrst, 'reload schema'"]);
 const original=globalThis.fetch;
@@ -71,7 +74,7 @@ for(const credentials of [{key:anon,token:anon},{key:anon,token:otherLogin.acces
  assert.ok(!privileged.ok,'Direct lifecycle execution leaked');
 }
 // Run the existing full CRM fixture via real local PostgreSQL; then check RPC through PostgREST.
-psql(['-f',new URL('../tests/sql/lifecycle-handoff-checks.sql',import.meta.url).pathname]);
+for(const t of ['website-lifecycle-checks','ai-expense-checks','lifecycle-handoff-checks','contextual-news-checks','unified-privacy-lifecycle-checks'])psql(['-f',fileURLToPath(new URL('../tests/sql/'+t+'.sql',import.meta.url))]);
 const prep=await rpc('af_lifecycle_prepare',{p_client:A});assert.equal(prep.state,'prepared');assert.equal(prep.internal_tasks,0);
 const {collectLifecycleHandoffs}=await import('../lib/lifecycle-handoff.mjs');
 assert.equal((await collectLifecycleHandoffs({db:()=>{throw Error('Unexpected call')},env:{}})).state,'disabled');
