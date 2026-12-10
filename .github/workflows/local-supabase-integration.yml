@@ -2,7 +2,7 @@ name: Local Supabase integration (isolated)
 on:
   push:
     branches: [release/af-dec10-lifecycle-integrated, review/af-dec10-consolidated-security]
-    paths: ['scripts/lifecycle-local-supabase-e2e.mjs', '.github/workflows/local-supabase-integration.yml', 'database-plan.json', 'supabase/**', 'lib/**', 'netlify/functions/**', 'public/marketing-presets.js']
+    paths: ['scripts/lifecycle-local-supabase-e2e.mjs', '.github/workflows/local-supabase-integration.yml', 'database-plan.json', 'supabase/**', 'lib/**', 'netlify/functions/**', 'public/marketing-presets.js', 'docs/recovery/af-dec10-reconciled-acl-lifecycle-review.sql', 'tests/sql/**']
   workflow_dispatch:
 permissions:
   contents: read
