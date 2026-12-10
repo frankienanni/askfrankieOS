@@ -1,3 +1,4 @@
+import {serverKeyHeaders,validServerKey} from '../../lib/supabase-server-key.mjs';
 import {contextualAction} from '../../lib/contextual-opportunity.mjs';
 import {dailyCallLimit,validCallLimit,directReserve,captureAiUsage} from '../../lib/ai-expenses.mjs';
 import {retentionAction} from '../../lib/subscription-retention.mjs';
@@ -27,12 +28,12 @@ import {roles,instructions,number,day,transition} from '../../lib/logic.mjs';
 const E=process.env;
 const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const text=(v,max=2000)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error('Invalid text');return v.trim()};
-const headers=()=>({apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${E.SUPABASE_SERVICE_ROLE_KEY}`,'Content-Type':'application/json',Prefer:'return=representation'});
-async function db(path,method='GET',body){const r=await fetch(`${E.SUPABASE_URL}/rest/v1/${path}`,{method,headers:headers(),body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Database request failed');return r.status===204?null:r.json()}
+const headers=()=>({...serverKeyHeaders(E.SUPABASE_SERVICE_ROLE_KEY),'Content-Type':'application/json',Prefer:'return=representation'});
+async function db(path,method='GET',body){const r=await fetch(`${E.SUPABASE_URL}/rest/v1/${path}`,{method,headers:headers(),redirect:'error',body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Database request failed');return r.status===204?null:r.json()}
 async function owner(req){return founder(req,E)}
 async function signIn(b){if(typeof b.email!=='string'||b.email.toLowerCase()!==E.OWNER_EMAIL.toLowerCase())return respond({error:'Sign-in failed'},401);const r=await fetch(`${E.SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:E.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:b.email,password:b.password}),signal:AbortSignal.timeout(8000)});if(!r.ok)return respond({error:'Sign-in failed'},401);const d=await r.json();return respond({token:d.access_token})}
 export default async function(req){try{
- if(!E.SUPABASE_URL||!E.SUPABASE_ANON_KEY||!E.SUPABASE_SERVICE_ROLE_KEY||!E.OWNER_EMAIL||!E.OWNER_USER_ID)return respond({error:'Server configuration missing'},503);
+ if(!E.SUPABASE_URL||!E.SUPABASE_ANON_KEY||!validServerKey(E.SUPABASE_SERVICE_ROLE_KEY)||!E.OWNER_EMAIL||!E.OWNER_USER_ID)return respond({error:'Server configuration missing'},503);
  if(!['GET','POST'].includes(req.method))return respond({error:'Method not allowed'},405);
  let b={};if(req.method==='POST'){const raw=await req.text();if(raw.length>25000)return respond({error:'Request too large'},413);b=JSON.parse(raw)}
  if(b.action==='login')return signIn(b);
