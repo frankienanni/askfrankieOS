@@ -1,3 +1,4 @@
+import {serverKeyHeaders} from '../../lib/supabase-headers.mjs';
 import {isFounder} from '../../lib/founder-auth.mjs';
 import {sessionAllowed,verifiedClaims} from '../../lib/session-controls.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v);
@@ -9,7 +10,7 @@ export async function privilegedAuth(req,{env=process.env,fetcher=fetch}={}){
  const raw=await req.text();if(raw.length>5000)return reply({error:'Request refused'},413);const b=JSON.parse(raw);
  if(!['founder','staff'].includes(b.workspace))return reply({error:'Request refused'},400);
  const auth=async(path,token,body,method='POST')=>fetcher(env.SUPABASE_URL+'/auth/v1/'+path,{method,headers:{apikey:env.SUPABASE_ANON_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(8000)});
- const db=async(path,body)=>{const a=await fetcher(env.SUPABASE_URL+'/rest/v1/'+path,{method:body?'POST':'GET',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(6000)});if(!a.ok)throw Error('Request refused');return a.json()};
+ const db=async(path,body)=>{const a=await fetcher(env.SUPABASE_URL+'/rest/v1/'+path,{method:body?'POST':'GET',headers:{...serverKeyHeaders(env.SUPABASE_SERVICE_ROLE_KEY),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(6000)});if(!a.ok)throw Error('Request refused');return a.json()};
  let token=req.headers.get('authorization')?.replace(/^Bearer /,'');
  if(b.action==='login'){if(typeof b.email!=='string'||typeof b.password!=='string'||b.email.length>254||b.password.length>1024)return reply({error:'Sign-in failed'},401);if(b.workspace==='founder'&&b.email.toLowerCase()!==env.OWNER_EMAIL?.toLowerCase())return reply({error:'Sign-in failed'},401);
  const a=await auth('token?grant_type=password',null,{email:b.email,password:b.password});if(!a.ok)return reply({error:'Sign-in failed'},401);token=(await a.json()).access_token}

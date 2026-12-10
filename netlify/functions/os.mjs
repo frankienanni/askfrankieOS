@@ -1,3 +1,4 @@
+import {serverKeyHeaders} from '../../lib/supabase-headers.mjs';
 import {contextualAction} from '../../lib/contextual-opportunity.mjs';
 import {dailyCallLimit,validCallLimit,directReserve,captureAiUsage} from '../../lib/ai-expenses.mjs';
 import {retentionAction} from '../../lib/subscription-retention.mjs';
@@ -27,7 +28,7 @@ import {roles,instructions,number,day,transition} from '../../lib/logic.mjs';
 const E=process.env;
 const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const text=(v,max=2000)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error('Invalid text');return v.trim()};
-const headers=()=>({apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${E.SUPABASE_SERVICE_ROLE_KEY}`,'Content-Type':'application/json',Prefer:'return=representation'});
+const headers=()=>({...serverKeyHeaders(E.SUPABASE_SERVICE_ROLE_KEY),'Content-Type':'application/json',Prefer:'return=representation'});
 async function db(path,method='GET',body){const r=await fetch(`${E.SUPABASE_URL}/rest/v1/${path}`,{method,headers:headers(),body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Database request failed');return r.status===204?null:r.json()}
 async function owner(req){return founder(req,E)}
 async function signIn(b){if(typeof b.email!=='string'||b.email.toLowerCase()!==E.OWNER_EMAIL.toLowerCase())return respond({error:'Sign-in failed'},401);const r=await fetch(`${E.SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:E.SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:b.email,password:b.password}),signal:AbortSignal.timeout(8000)});if(!r.ok)return respond({error:'Sign-in failed'},401);const d=await r.json();return respond({token:d.access_token})}

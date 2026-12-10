@@ -1,9 +1,10 @@
+import {serverKeyHeaders} from '../../lib/supabase-headers.mjs';
 import {founder} from '../../lib/founder-auth.mjs';
 import {scope,activeClient,attachClient,FOUNDER_ID} from '../../lib/tenant.mjs';
 import {publication,eventRow,leadRow,leadPatch,uuid,summarize} from '../../lib/social.mjs';
 const E=process.env;
 export function configured(){return !!(E.SUPABASE_URL&&E.SUPABASE_ANON_KEY&&E.SUPABASE_SERVICE_ROLE_KEY&&E.OWNER_EMAIL&&E.OWNER_USER_ID)}
-export async function db(path,method='GET',body){const r=await fetch(E.SUPABASE_URL+'/rest/v1/'+path,{method,headers:{apikey:E.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+E.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('Database operation failed');return r.status===204?null:r.json()}
+export async function db(path,method='GET',body){const r=await fetch(E.SUPABASE_URL+'/rest/v1/'+path,{method,headers:{...serverKeyHeaders(E.SUPABASE_SERVICE_ROLE_KEY),'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('Database operation failed');return r.status===204?null:r.json()}
 async function owner(req){return founder(req,E)}
 const response=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 // Fail closed until independent QA and verified Drive backup are enforced.
