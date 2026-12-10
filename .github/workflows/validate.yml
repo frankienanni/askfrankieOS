@@ -1,7 +1,7 @@
 name: AskFrankie OS validation
 on:
   push:
-    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses, feature/lifecycle-contextual-sentiment, release/af-dec10-lifecycle-integrated]
+    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses, feature/lifecycle-contextual-sentiment, release/af-dec10-lifecycle-integrated, review/af-dec10-consolidated-security]
   pull_request:
     branches: [main, feature/social-automation-engine, feature/unlimited-ai-client-expenses]
   workflow_dispatch:
@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -42,6 +44,8 @@ jobs:
       PGDATABASE: askfrankie_test
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: |
           set -eu
           for f in tests/sql/supabase-fixture.sql supabase/001_os.sql supabase/social-automation.sql supabase/campaign-versions.sql supabase/client-directors.sql supabase/client-tasks.sql tests/sql/tenant-seed.sql; do
@@ -142,9 +146,11 @@ jobs:
 
   lifecycle_browser:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/release/af-dec10-lifecycle-integrated' || github.base_ref == 'main'
+    if: github.ref == 'refs/heads/release/af-dec10-lifecycle-integrated' || github.ref == 'refs/heads/review/af-dec10-consolidated-security' || github.base_ref == 'main'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

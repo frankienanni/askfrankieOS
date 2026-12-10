@@ -26,3 +26,18 @@ test('privacy-only mode does not authorize ordinary ingestion',()=>{
  assert.ok(getSource(privacyEnv,a,'Bearer '+key,{privacy:true}));
  assert.equal(getSource(privacyEnv,b,'Bearer '+key,{privacy:true}),null);
 });
+
+test('source erasure is held before database mutation even if every source attestation is true',async()=>{
+ const source={...getSource(env,a,'Bearer '+key),actions:['erase']};
+ for(const body of [{action:'erase'},{action:'erase',account_ref:'opaque-fixture',identity_verified:true,erasure_authorized:true,financial_retention_reviewed:true}]){
+  const r=await ingestCDP(body,{client:{id:a},source,respond,db:async()=>{throw Error('No database operation permitted')}});
+  assert.equal(r.status,409);assert.equal(r.body.manual_privacy_review_required,true);assert.equal(r.body.erased_from_cdp,false);
+ }
+});
+test('withdrawal and declared-needs removal remain available to an authorized privacy source',async()=>{
+ const source={...getSource(env,a,'Bearer '+key),actions:['withdraw','withdraw_needs']};
+ for(const [action,rpc] of [['withdraw','af_cdp_withdraw'],['withdraw_needs','af_cdp_delete_needs']]){
+  let count=0;const r=await ingestCDP({action,visitor_token:'a'.repeat(43)},{client:{id:a},source,respond,db:async(path,method,p)=>{count++;assert.equal(path,'rpc/'+rpc);assert.equal(method,'POST');assert.equal(p.p_client,a);assert.match(p.p_token,/^[a-f0-9]{64}$/);assert.notEqual(p.p_token,'a'.repeat(43));return true;}});
+  assert.equal(count,1);assert.equal(r.body.recorded,true);
+ }
+});

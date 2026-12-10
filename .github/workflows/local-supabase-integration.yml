@@ -1,7 +1,7 @@
 name: Local Supabase integration (isolated)
 on:
   push:
-    branches: [release/af-dec10-lifecycle-integrated]
+    branches: [release/af-dec10-lifecycle-integrated, review/af-dec10-consolidated-security]
     paths: ['scripts/lifecycle-local-supabase-e2e.mjs', '.github/workflows/local-supabase-integration.yml', 'database-plan.json', 'supabase/**', 'lib/**', 'netlify/functions/**', 'public/marketing-presets.js']
   workflow_dispatch:
 permissions:
@@ -9,9 +9,17 @@ permissions:
 jobs:
   local_auth_postgrest:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        key_mode: [legacy, modern]
+    env:
+      AF_TEST_KEY_MODE: ${{ matrix.key_mode }}
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
