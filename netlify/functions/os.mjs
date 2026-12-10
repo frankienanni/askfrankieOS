@@ -4,6 +4,7 @@ import {dailyCallLimit,validCallLimit,directReserve,captureAiUsage} from '../../
 import {retentionAction} from '../../lib/subscription-retention.mjs';
 import {researchAction} from '../../lib/market-research.mjs';
 import {cdpAction} from '../../lib/customer-360.mjs';
+import {privacyAction} from '../../lib/privacy-register.mjs';
 import {competitorAction} from '../../lib/competitor-watch.mjs';
 import {listeningAction} from '../../lib/listening-costs.mjs';
 import {articleAction} from '../../lib/article-bridge.mjs';
@@ -39,9 +40,10 @@ export default async function(req){try{
  if(b.action==='login')return signIn(b);
  if(!await owner(req))return respond({error:'Unauthorized'},401);
  if(req.method==='POST'&&typeof b.action==='string'&&b.action.startsWith('director_'))return await directorAction(b,{db,respond,E});
- const client=await activeClient(db,req.method==='GET'?new URL(req.url).searchParams.get('client_id'):b.client_id,{allowInactive:req.method==='GET'||(typeof b.action==='string'&&b.action.startsWith('portal_admin_'))});const tenant=scope(client.id);
+ const client=await activeClient(db,req.method==='GET'?new URL(req.url).searchParams.get('client_id'):b.client_id,{allowInactive:req.method==='GET'||(typeof b.action==='string'&&(b.action.startsWith('portal_admin_')||b.action.startsWith('privacy_')))});const tenant=scope(client.id);
  if(req.method==='GET'){const [jobs,ledger,metrics]=await Promise.all([db('af_os_jobs?'+tenant+'&order=created_at.desc&limit=200'),db('af_os_ledger?'+tenant+'&order=day.desc&limit=1000'),db('af_os_metrics?'+tenant+'&order=day.desc&limit=1000')]);return respond({jobs,ledger,metrics,aiReady:!!(E.OPENAI_API_KEY&&E.OPENAI_MODEL),dailyLimit:dailyCallLimit(E)})}
  if(typeof b.action==='string'&&b.action.startsWith('portal_admin_'))return await portalAdminAction(b,{db,respond,client});
+ if(typeof b.action==='string'&&b.action.startsWith('privacy_'))return await privacyAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('governance_'))return await governanceAction(b,{db,respond,client});
  if(typeof b.action==='string'&&b.action.startsWith('website_'))return await websiteAction(b,{db,respond,client,E});
  if(typeof b.action==='string'&&b.action.startsWith('contextual_'))return await contextualAction(b,{db,respond,client,env:E});

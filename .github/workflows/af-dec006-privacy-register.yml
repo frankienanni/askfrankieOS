@@ -1,0 +1,24 @@
+name: AF-DEC-006 privacy register review
+on:
+  push:
+    branches: [review/af-dec006-privacy-register]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run preflight
+      - run: node scripts/unified-release-review.mjs
+      - run: npm test
+      - run: npm run build
+      - run: |
+          for f in lib/*.mjs netlify/functions/*.mjs public/*.js scripts/*.mjs engine/*.mjs; do node --check "$f"; done
+          if grep -R -n 'SUPABASE_SERVICE_ROLE_KEY\|supabase-server-key' dist; then exit 1; fi
