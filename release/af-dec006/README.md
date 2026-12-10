@@ -1,0 +1,2 @@
+# AF-DEC-006 source reconciliation — blocked from release
+Source union only, not a validated or deployable candidate. Strict 42-source and 44-execution manifests preserved. Integrated 45-entry manifest retained as provenance. Do not use any existing migration runner as the unified plan. Combined manifest, privacy boundary, UI isolation and exact combined tests outstanding. No production authorization. No automatic Netlify deployment or CI from this intermediate commit.

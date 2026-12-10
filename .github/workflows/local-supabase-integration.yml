@@ -1,0 +1,49 @@
+name: Local Supabase integration (isolated)
+on:
+  push:
+    branches: [release/af-dec10-lifecycle-integrated]
+    paths: ['scripts/lifecycle-local-supabase-e2e.mjs', '.github/workflows/local-supabase-integration.yml', 'database-plan.json', 'supabase/**', 'lib/**', 'netlify/functions/**', 'public/marketing-presets.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local_auth_postgrest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '2.122.0'
+      - name: Boot disposable local Supabase with no hosted credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase init --help
+          supabase start --help
+          supabase status --help
+          mkdir -p "$RUNNER_TEMP/af-local-stack"
+          cd "$RUNNER_TEMP/af-local-stack"
+          supabase init
+          sed -i -E 's/^major_version = [0-9]+/major_version = 17/' supabase/config.toml
+          grep -q '^major_version = 17' supabase/config.toml
+          supabase start > "$RUNNER_TEMP/af-local-start.log" 2>&1 || { echo 'Local Supabase startup failed'; tail -n 25 "$RUNNER_TEMP/af-local-start.log"; exit 1; }
+          supabase status -o json > "$RUNNER_TEMP/af-local-status.json"
+          chmod 600 "$RUNNER_TEMP/af-local-status.json"
+      - name: Test full manifest and authenticated Client 000 lifecycle
+        run: |
+          npm run preflight
+          node scripts/lifecycle-local-supabase-e2e.mjs "$RUNNER_TEMP/af-local-status.json"
+      - name: Stop disposable stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/af-local-stack/supabase" ]; then
+            cd "$RUNNER_TEMP/af-local-stack"
+            supabase stop --no-backup
+          fi
+          rm -f "$RUNNER_TEMP/af-local-status.json" "$RUNNER_TEMP/af-local-start.log"
