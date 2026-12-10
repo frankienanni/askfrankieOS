@@ -16,7 +16,7 @@ if(keyMode==='modern'){assert.ok(anon.startsWith('sb_publishable_')&&svc.startsW
 const psql=(args)=>execFileSync('psql',[status.DB_URL,'-v','ON_ERROR_STOP=1',...args],{stdio:['ignore','pipe','pipe']}).toString().trim();
 assert.match(psql(['-Atc',"show server_version"]),/^17\./);
 const plan=JSON.parse(await readFile(new URL('../database-plan.json',import.meta.url),'utf8'));
-assert.equal(plan.migrations.length,46);
+assert.equal(plan.migrations.length,47);
 assert.equal(psql(['-Atc',"select count(*) from information_schema.tables where table_schema='public' and table_name like 'af_%'"]),'0','Expected disposable clean database');
 for(const m of plan.migrations){
   if(m.path==='supabase/tenant-isolation.sql'){
@@ -94,8 +94,7 @@ for(const credentials of [{key:anon},{key:anon,token:otherLogin.access_token}]){
 // Run the existing full CRM fixture via real local PostgreSQL; then check RPC through PostgREST.
 psql(['-f',new URL('../tests/sql/lifecycle-handoff-checks.sql',import.meta.url).pathname]);
 psql(['-f',new URL('../tests/sql/website-lifecycle-checks.sql',import.meta.url).pathname]);
-// Proposed additive reconciliation on disposable databases only.
-psql(['-f',new URL('../docs/recovery/af-dec10-reconciled-acl-lifecycle-review.sql',import.meta.url).pathname]);
+// Migration 47 was applied exactly once through the canonical manifest above.
 psql(['-f',new URL('../tests/sql/reconciled-acl-lifecycle-checks.sql',import.meta.url).pathname]);
 psql(['-f',new URL('../tests/sql/lifecycle-handoff-checks.sql',import.meta.url).pathname]);
 psql(['-c',"notify pgrst, 'reload schema'"]);

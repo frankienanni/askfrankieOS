@@ -234,6 +234,11 @@
       "path": "supabase/website-lifecycle.sql",
       "sha256": "7696b5c74b573b8d83ae144d3f53aa20827b677301a6ad43c0c672ee50cb166b",
       "name": "af_os_46_website_lifecycle"
+    },
+    {
+      "path": "supabase/20261210084133_af_dec10_acl_lifecycle.sql",
+      "sha256": "327bbbcfd5949c3a735550248623940ad354dbca516f164d3b8fdd6109e3cfb3",
+      "name": "af_os_47_acl_lifecycle"
     }
   ]
 }

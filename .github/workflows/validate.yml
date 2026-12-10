@@ -135,8 +135,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/sql/contextual-news-checks.sql
           psql -v ON_ERROR_STOP=1 -f supabase/website-lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/website-lifecycle-checks.sql
-          # Review-only additive reconciliation, never applied to a hosted database.
-          psql -v ON_ERROR_STOP=1 -f docs/recovery/af-dec10-reconciled-acl-lifecycle-review.sql
+          # Canonical migration 47, tested only on this disposable database.
+          psql -v ON_ERROR_STOP=1 -f supabase/20261210084133_af_dec10_acl_lifecycle.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/reconciled-acl-lifecycle-checks.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/lifecycle-handoff-checks.sql
           # Actual isolated database dump and restore; no production credentials.
