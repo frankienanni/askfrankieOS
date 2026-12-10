@@ -94,8 +94,13 @@ for(const credentials of [{key:anon},{key:anon,token:otherLogin.access_token}]){
 // Run the existing full CRM fixture via real local PostgreSQL; then check RPC through PostgREST.
 psql(['-f',new URL('../tests/sql/lifecycle-handoff-checks.sql',import.meta.url).pathname]);
 psql(['-f',new URL('../tests/sql/website-lifecycle-checks.sql',import.meta.url).pathname]);
+// Proposed additive reconciliation on disposable databases only.
+psql(['-f',new URL('../docs/recovery/af-dec10-reconciled-acl-lifecycle-review.sql',import.meta.url).pathname]);
+psql(['-f',new URL('../tests/sql/reconciled-acl-lifecycle-checks.sql',import.meta.url).pathname]);
+psql(['-f',new URL('../tests/sql/lifecycle-handoff-checks.sql',import.meta.url).pathname]);
+psql(['-c',"notify pgrst, 'reload schema'"]);
 const prep=await rpc('af_lifecycle_prepare',{p_client:A});assert.equal(prep.state,'prepared');assert.equal(prep.internal_tasks,0);
 const {collectLifecycleHandoffs}=await import('../lib/lifecycle-handoff.mjs');
 assert.equal((await collectLifecycleHandoffs({db:()=>{throw Error('Unexpected call')},env:{}})).state,'disabled');
 assert.equal((await authed({action:'contextual_news',confirm:true,topic:'business',region:'MT'})).data.state,'disabled');
-console.log(JSON.stringify({state:'PASS',key_mode:keyMode,privacy_register:true,storage_access:true,migrations:plan.migrations.length,auth:'real_local',postgrest:'real_local',strict_session:true,client000:true,tenant_isolation:true,workflow_jobs:8,crm_regression:true,external_calls:0,paid_ai_calls:0,production_writes:0}));
+console.log(JSON.stringify({state:'PASS',key_mode:keyMode,review_reconciliation:true,privacy_register:true,storage_access:true,migrations:plan.migrations.length,auth:'real_local',postgrest:'real_local',strict_session:true,client000:true,tenant_isolation:true,workflow_jobs:8,crm_regression:true,external_calls:0,paid_ai_calls:0,production_writes:0}));
