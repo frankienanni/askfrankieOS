@@ -47,13 +47,18 @@ jobs:
           for f in tests/sql/supabase-fixture.sql supabase/001_os.sql supabase/social-automation.sql supabase/campaign-versions.sql supabase/client-directors.sql supabase/client-tasks.sql tests/sql/tenant-seed.sql; do
             psql -v ON_ERROR_STOP=1 -f "$f"
           done
+          # Hosted Storage prerequisites are managed separately, never changed by migration 06.
+          psql -v ON_ERROR_STOP=1 -c "insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false)"
+          if psql -v ON_ERROR_STOP=1 -f supabase/tenant-isolation.sql; then
+            echo "Migration should reject missing restrictive Storage policy"
+            exit 1
+          fi
+          psql -v ON_ERROR_STOP=1 -c "create policy af_assets_no_direct_user on storage.objects as restrictive for all to anon,authenticated using(bucket_id<>'af-client-assets') with check(bucket_id<>'af-client-assets')"
           if psql -v ON_ERROR_STOP=1 -f supabase/tenant-isolation.sql; then
             echo "Migration should have rejected the unmapped tenant"
             exit 1
           fi
           psql -v ON_ERROR_STOP=1 -c "insert into public.af_legacy_client_map values('Legacy B','11111111-1111-4111-8111-111111111111')"
-          # Reproduce the observed pre-existing empty private OS asset bucket.
-          psql -v ON_ERROR_STOP=1 -c "insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing"
           psql -v ON_ERROR_STOP=1 -f supabase/tenant-isolation.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/tenant-checks.sql
           psql -v ON_ERROR_STOP=1 -c "select 1 / (case when count(*)=1 then 1 else 0 end) from storage.buckets where id='af-client-assets' and not public"
@@ -124,6 +129,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/sql/lifecycle-handoff-checks.sql
           psql -v ON_ERROR_STOP=1 -f supabase/contextual-news.sql
           psql -v ON_ERROR_STOP=1 -f tests/sql/contextual-news-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/website-lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/website-lifecycle-checks.sql
           # Actual isolated database dump and restore; no production credentials.
           # Match client binaries to the PostgreSQL 17 service version.
           PG_CONTAINER=${{ job.services.postgres.id }}

@@ -11,10 +11,13 @@ assert.ok(status.ANON_KEY&&status.SERVICE_ROLE_KEY,'Legacy local test JWT keys r
 const psql=(args)=>execFileSync('psql',[status.DB_URL,'-v','ON_ERROR_STOP=1',...args],{stdio:['ignore','pipe','pipe']}).toString().trim();
 assert.match(psql(['-Atc',"show server_version"]),/^17\./);
 const plan=JSON.parse(await readFile(new URL('../database-plan.json',import.meta.url),'utf8'));
-assert.equal(plan.migrations.length,45);
+assert.equal(plan.migrations.length,46);
 assert.equal(psql(['-Atc',"select count(*) from information_schema.tables where table_schema='public' and table_name like 'af_%'"]),'0','Expected disposable clean database');
 for(const m of plan.migrations){
-  if(m.path==='supabase/tenant-isolation.sql')psql(['-c',"insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing"]);
+  if(m.path==='supabase/tenant-isolation.sql'){
+    psql(['-c',"insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing"]);
+    psql(['-c',"create policy af_assets_no_direct_user on storage.objects as restrictive for all to anon,authenticated using(bucket_id<>'af-client-assets') with check(bucket_id<>'af-client-assets')"]);
+  }
   try{psql(['-f',new URL('../'+m.path,import.meta.url).pathname]);}catch(e){console.error('Migration failed: '+m.path+' '+String(e.stderr).slice(-2000));throw Error('Local migration failed');}
 }
 psql(['-c',"notify pgrst, 'reload schema'"]);
@@ -72,6 +75,7 @@ for(const credentials of [{key:anon,token:anon},{key:anon,token:otherLogin.acces
 }
 // Run the existing full CRM fixture via real local PostgreSQL; then check RPC through PostgREST.
 psql(['-f',new URL('../tests/sql/lifecycle-handoff-checks.sql',import.meta.url).pathname]);
+psql(['-f',new URL('../tests/sql/website-lifecycle-checks.sql',import.meta.url).pathname]);
 const prep=await rpc('af_lifecycle_prepare',{p_client:A});assert.equal(prep.state,'prepared');assert.equal(prep.internal_tasks,0);
 const {collectLifecycleHandoffs}=await import('../lib/lifecycle-handoff.mjs');
 assert.equal((await collectLifecycleHandoffs({db:()=>{throw Error('Unexpected call')},env:{}})).state,'disabled');

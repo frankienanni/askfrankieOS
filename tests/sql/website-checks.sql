@@ -1,3 +1,4 @@
+begin;
 do $$
 declare cid uuid:='00000000-0000-4000-8000-000000000000'; j jsonb:='{"id":999,"created_at":"2026-11-29T00:00:00Z","name":"Fixture","email":"test@example.invalid","problem":"Website","source":"askfrankie-website","privacy_acknowledged":true,"marketing_opt_in":true,"utm_campaign":"launch"}';
 begin
@@ -9,3 +10,5 @@ begin
  if has_table_privilege('anon','public.af_website_enquiries','SELECT') or has_table_privilege('authenticated','public.af_website_proof','SELECT') or has_table_privilege('service_role','public.af_website_proof','UPDATE') then raise exception 'Website access too broad';end if;
  insert into public.af_website_proof(client_id,kind,title,body,evidence_ref,permission_ref) values(cid,'testimonial','Fixture','Actual quote fixture','evidence','permission');
 end $$;
+
+rollback;

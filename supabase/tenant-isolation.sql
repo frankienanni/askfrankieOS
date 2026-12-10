@@ -1,3 +1,20 @@
+-- Hosted-compatible migration 06: require previously provisioned managed Storage policy.
+-- Require private bucket provisioned through supported Storage API and the
+-- restrictive policy installed by an authorized managed-schema owner path.
+-- This check precedes even the legacy mapping DDL, so missing prerequisites
+-- cause no partial migration writes. No owner escalation or managed DML here.
+do $$ begin
+ if not exists(select 1 from storage.buckets where id='af-client-assets' and name='af-client-assets' and not public) then
+  raise exception 'AF-DEC-004: private asset bucket prerequisite absent';
+ end if;
+ if not exists(select 1 from pg_class where oid='storage.objects'::regclass and relrowsecurity) or
+    not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
+      and policyname='af_assets_no_direct_user' and permissive='RESTRICTIVE' and cmd='ALL'
+      and cardinality(roles)=2 and roles @> array['anon','authenticated']::name[]
+      and qual='(bucket_id <> ''af-client-assets''::text)' and with_check='(bucket_id <> ''af-client-assets''::text)') then
+  raise exception 'AF-DEC-004: restrictive Storage policy prerequisite absent or differs';
+ end if;
+end $$;
 -- Run after all preceding migrations, in staging first, with workers paused.
 -- Explicit mapping for existing legacy rows. Never infer ownership from fuzzy names.
 create table if not exists public.af_legacy_client_map(
@@ -67,8 +84,18 @@ grant select,insert,update on public.af_asset_import_inventory to service_role;
 insert into public.af_asset_import_inventory(client_id,source_work_id,source_url)
  select client_id,id,payload->>'media_url' from public.af_social_work where coalesce(payload->>'media_url','')<>'' on conflict do nothing;
 -- Private asset storage. Object names are derived from tenant and asset UUID, never supplied by browser.
-insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false) on conflict(id) do nothing;
-update storage.buckets set public=false where id='af-client-assets';
+do $$ begin
+ if not exists(select 1 from storage.buckets where id='af-client-assets' and name='af-client-assets' and not public) then
+  raise exception 'AF-DEC-004: private asset bucket prerequisite absent';
+ end if;
+ if not exists(select 1 from pg_class where oid='storage.objects'::regclass and relrowsecurity) or
+    not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
+      and policyname='af_assets_no_direct_user' and permissive='RESTRICTIVE' and cmd='ALL'
+      and cardinality(roles)=2 and roles @> array['anon','authenticated']::name[]
+      and qual='(bucket_id <> ''af-client-assets''::text)' and with_check='(bucket_id <> ''af-client-assets''::text)') then
+  raise exception 'AF-DEC-004: restrictive Storage policy prerequisite absent or differs';
+ end if;
+end $$;
 create table if not exists public.af_client_assets(
  id uuid primary key default gen_random_uuid(),
  client_id uuid not null references public.af_clients(id),
@@ -85,7 +112,5 @@ alter table public.af_client_assets enable row level security;
 revoke all on public.af_client_assets from public,anon,authenticated;
 grant select,insert,update on public.af_client_assets to service_role;
 -- Restrictive policies deny direct user access even if broader storage policies exist.
-drop policy if exists af_assets_no_direct_user on storage.objects;
-create policy af_assets_no_direct_user on storage.objects as restrictive for all to anon,authenticated
- using(bucket_id<>'af-client-assets') with check(bucket_id<>'af-client-assets');
+-- Restrictive Storage policy already verified above; do not modify managed schema.
 commit;

@@ -32,7 +32,7 @@
     },
     {
       "path": "supabase/tenant-isolation.sql",
-      "sha256": "06697b1bb071ee2f6f652347480ea000ebb55222418e6e9dd6e598fa352fa298",
+      "sha256": "8b5e1da3ea52d2c87fc156553afcada3425600f619d449333eef9f5d499e3b14",
       "name": "af_os_06_tenant_isolation"
     },
     {
@@ -117,7 +117,7 @@
     },
     {
       "path": "supabase/session-controls.sql",
-      "sha256": "7dff20b652d494f72ce61dffb3929d2232f70d01a29b6b25456ddda4636aa1f8",
+      "sha256": "652665a51db35b88944e052593e660b14ecb667c8c3a6ab25537f407095e27ad",
       "name": "af_os_23_session_controls"
     },
     {
@@ -229,6 +229,11 @@
       "path": "supabase/contextual-news.sql",
       "sha256": "eb04231aaab1e28928667b80b38dbeef9a564ccc56b9acf102faddf02ebd3759",
       "name": "af_os_45_contextual_news"
+    },
+    {
+      "path": "supabase/website-lifecycle.sql",
+      "sha256": "7696b5c74b573b8d83ae144d3f53aa20827b677301a6ad43c0c672ee50cb166b",
+      "name": "af_os_46_website_lifecycle"
     }
   ]
 }
