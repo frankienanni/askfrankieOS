@@ -1,0 +1,152 @@
+name: AskFrankie OS validation
+on:
+  push:
+    branches: [feature/social-automation-engine, feature/marketing-skill-presets, feature/autonomous-runtime-integration, feature/client000-marketing-runtime, feature/unlimited-ai-client-expenses, feature/lifecycle-contextual-sentiment, release/af-dec10-lifecycle-integrated]
+  pull_request:
+    branches: [main, feature/social-automation-engine, feature/unlimited-ai-client-expenses]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run preflight
+      - run: npm test
+      - run: npm run build
+      - run: |
+          for f in lib/*.mjs netlify/functions/*.mjs public/*.js scripts/execution-worker.mjs; do node --check "$f"; done
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test_only
+          POSTGRES_DB: askfrankie_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: test_only
+      PGDATABASE: askfrankie_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eu
+          for f in tests/sql/supabase-fixture.sql supabase/001_os.sql supabase/social-automation.sql supabase/campaign-versions.sql supabase/client-directors.sql supabase/client-tasks.sql tests/sql/tenant-seed.sql; do
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
+          # Hosted Storage prerequisites are managed separately, never changed by migration 06.
+          psql -v ON_ERROR_STOP=1 -c "insert into storage.buckets(id,name,public) values('af-client-assets','af-client-assets',false)"
+          if psql -v ON_ERROR_STOP=1 -f supabase/tenant-isolation.sql; then
+            echo "Migration should reject missing restrictive Storage policy"
+            exit 1
+          fi
+          psql -v ON_ERROR_STOP=1 -c "create policy af_assets_no_direct_user on storage.objects as restrictive for all to anon,authenticated using(bucket_id<>'af-client-assets') with check(bucket_id<>'af-client-assets')"
+          if psql -v ON_ERROR_STOP=1 -f supabase/tenant-isolation.sql; then
+            echo "Migration should have rejected the unmapped tenant"
+            exit 1
+          fi
+          psql -v ON_ERROR_STOP=1 -c "insert into public.af_legacy_client_map values('Legacy B','11111111-1111-4111-8111-111111111111')"
+          psql -v ON_ERROR_STOP=1 -f supabase/tenant-isolation.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/tenant-checks.sql
+          psql -v ON_ERROR_STOP=1 -c "select 1 / (case when count(*)=1 then 1 else 0 end) from storage.buckets where id='af-client-assets' and not public"
+
+          psql -v ON_ERROR_STOP=1 -f supabase/client-reports.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/reporting-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/corporate-governance.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/governance-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/website-bridge.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/website-proof.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/website-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/audience-intelligence.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/audience-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/client-portal.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/portal-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/portal-operations.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/portal-operations-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/workflow-engine.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/workflow-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/crm-followups.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/portal-workflows.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/operating-lifecycle-checks.sql
+
+          psql -v ON_ERROR_STOP=1 -f supabase/director-delegation.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/release-governance.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/operational-controls.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/release-archive.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/market-signals.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/consolidation-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/solo-qa.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/session-controls.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/portal-decisions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/finance-reconciliation.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/market-feed.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/staff-operations.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/solo-operations-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/model-continuity.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/journal-portal-kpis.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/country-intelligence.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/website-articles-bridge.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/phase27-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-operations.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-listening-costs.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-publication.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase28-competitor.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/phase28-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/customer-360.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/customer-360-analytics.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/customer-360-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase30-research-value.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase30-declared-needs.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase30-crm-portal.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase30-fx-costs.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/phase30-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/phase31-retention.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/phase31-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/ai-expense-admission.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/ai-expense-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/lifecycle-handoff.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/lifecycle-handoff-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/contextual-news.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/contextual-news-checks.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/website-lifecycle.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/website-lifecycle-checks.sql
+          # Actual isolated database dump and restore; no production credentials.
+          # Match client binaries to the PostgreSQL 17 service version.
+          PG_CONTAINER=${{ job.services.postgres.id }}
+          docker exec "$PG_CONTAINER" pg_dump -U postgres -d askfrankie_test --format=custom > /tmp/askfrankie-fixture.dump
+          createdb askfrankie_restore
+          docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error --dbname=askfrankie_restore < /tmp/askfrankie-fixture.dump
+          psql -v ON_ERROR_STOP=1 -d askfrankie_restore -c "select count(*) from public.af_release_revisions"
+          test "$(psql -Atc 'select count(*) from public.af_client_reports')" = "$(psql -d askfrankie_restore -Atc 'select count(*) from public.af_client_reports')"
+
+  lifecycle_browser:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/release/af-dec10-lifecycle-integrated' || github.base_ref == 'main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: google-chrome --version
+      - run: node scripts/lifecycle-browser-smoke.mjs
