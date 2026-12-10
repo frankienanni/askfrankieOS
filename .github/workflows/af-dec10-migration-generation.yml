@@ -1,0 +1,37 @@
+name: AF-DEC-10 migration generation (review only)
+on:
+  push:
+    branches: [review/af-dec10-consolidated-security]
+    paths: ['.github/workflows/af-dec10-migration-generation.yml']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '2.122.0'
+      - name: Generate the next migration in a disposable directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_file="$GITHUB_WORKSPACE/docs/recovery/af-dec10-reconciled-acl-lifecycle-review.sql"
+          mkdir -p "$RUNNER_TEMP/af-migration-generation"
+          cd "$RUNNER_TEMP/af-migration-generation"
+          supabase init --help
+          supabase init
+          supabase migration new --help
+          supabase migration new af_dec10_acl_lifecycle
+          shopt -s nullglob
+          files=(supabase/migrations/*_af_dec10_acl_lifecycle.sql)
+          test "${#files[@]}" -eq 1
+          cp "$source_file" "${files[0]}"
+          cmp -s "$source_file" "${files[0]}"
+          printf 'GENERATED_MIGRATION=%s\n' "$(basename "${files[0]}")"
+          printf 'GENERATED_SHA256=%s\n' "$(sha256sum "${files[0]}" | cut -d' ' -f1)"
+          echo 'Review only: no database start, link, apply or deploy.'
