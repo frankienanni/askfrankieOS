@@ -1,0 +1,244 @@
+{
+  "schema": "askfrankie-database-plan-v1",
+  "project_ref": "cvkoygnpswtqljgjafgz",
+  "postgres_major": 17,
+  "requires_backup": true,
+  "requires_coordinated_release": true,
+  "migrations": [
+    {
+      "path": "supabase/001_os.sql",
+      "sha256": "9e27cb8b9d1f81752df6860cfb8a63e32309f28c8b6f2b635561458b003f9941",
+      "name": "af_os_01_001_os"
+    },
+    {
+      "path": "supabase/social-automation.sql",
+      "sha256": "a32fd877ac0988e231bd24a0089f9f75d6db6028605a34a797fc8270c2695322",
+      "name": "af_os_02_social_automation"
+    },
+    {
+      "path": "supabase/campaign-versions.sql",
+      "sha256": "6fc986cc0fd3727806d9d246e455c24976cdd6c3a579a0b10b5e77964a1b53b9",
+      "name": "af_os_03_campaign_versions"
+    },
+    {
+      "path": "supabase/client-directors.sql",
+      "sha256": "ee4b1fd00f65e549712c2cd6a4e886d5c0c28088c6c4fa317ecb80ba14addf48",
+      "name": "af_os_04_client_directors"
+    },
+    {
+      "path": "supabase/client-tasks.sql",
+      "sha256": "58a79c7777b31acf47e341cd112adef3c5aec90f19d5602599e5e5252ace29de",
+      "name": "af_os_05_client_tasks"
+    },
+    {
+      "path": "supabase/tenant-isolation.sql",
+      "sha256": "8b5e1da3ea52d2c87fc156553afcada3425600f619d449333eef9f5d499e3b14",
+      "name": "af_os_06_tenant_isolation"
+    },
+    {
+      "path": "supabase/client-reports.sql",
+      "sha256": "36a06732adefd3be76a47d533856d5568db504816df8120175d81bb8d7aa7e74",
+      "name": "af_os_07_client_reports"
+    },
+    {
+      "path": "supabase/corporate-governance.sql",
+      "sha256": "bc65f97b8e541702e67b517a04bb2eaa691d0a74bc392d26850f75a447cfa465",
+      "name": "af_os_08_corporate_governance"
+    },
+    {
+      "path": "supabase/website-bridge.sql",
+      "sha256": "90387ef0b1465762fb8fe44600128ebb798c2d98b149d8720181012480d56c4d",
+      "name": "af_os_09_website_bridge"
+    },
+    {
+      "path": "supabase/website-proof.sql",
+      "sha256": "92d8d431718376fee10b4378791a804eda9ba14bfd2b71fa78b8482dfd7bd3fe",
+      "name": "af_os_10_website_proof"
+    },
+    {
+      "path": "supabase/audience-intelligence.sql",
+      "sha256": "d9e7391dd64f9f05ebb29eef54a42dd971afb836a96e024c300843f9c02873ec",
+      "name": "af_os_11_audience_intelligence"
+    },
+    {
+      "path": "supabase/client-portal.sql",
+      "sha256": "5252ab79b0bd5803f0cfeedc058f80a2eb1ddfd820ad9f28812e02dcd94d975b",
+      "name": "af_os_12_client_portal"
+    },
+    {
+      "path": "supabase/portal-operations.sql",
+      "sha256": "7a1883251062233a7d83feb399f9607231f4de99291bd6b5a9a7e4678899356d",
+      "name": "af_os_13_portal_operations"
+    },
+    {
+      "path": "supabase/workflow-engine.sql",
+      "sha256": "b07c60de71494028eb280034b7dae7f61950124593274f6c0c2ffa41e1f25672",
+      "name": "af_os_14_workflow_engine"
+    },
+    {
+      "path": "supabase/crm-followups.sql",
+      "sha256": "a2c9369785ad0adac25ffeb52ab19fe1266055b7abb83c24d6f9f6af59644063",
+      "name": "af_os_15_crm_followups"
+    },
+    {
+      "path": "supabase/portal-workflows.sql",
+      "sha256": "9dd2b66ddbcc48d98979a02239964bbeac5ccb465608ea596b7ef7734f8e2f1b",
+      "name": "af_os_16_portal_workflows"
+    },
+    {
+      "path": "supabase/director-delegation.sql",
+      "sha256": "c197b9cffb77ef1a81e3586a7c3635376d1915091797d6beb79f660f7a4ee554",
+      "name": "af_os_17_director_delegation"
+    },
+    {
+      "path": "supabase/release-governance.sql",
+      "sha256": "1503c048d08c31fabef272d16fca01bb0a03d8411aada03f5c55cb32143880e8",
+      "name": "af_os_18_release_governance"
+    },
+    {
+      "path": "supabase/operational-controls.sql",
+      "sha256": "1f6a2dcb3238d1072a8a1ab7fc5159f7616c75a8fe47ff8fc4d97e718b2ed7cb",
+      "name": "af_os_19_operational_controls"
+    },
+    {
+      "path": "supabase/release-archive.sql",
+      "sha256": "7ae0b37134a870472e5ca0e7e01e7483a7bf74f6894c03e9950bb57afee12e2a",
+      "name": "af_os_20_release_archive"
+    },
+    {
+      "path": "supabase/market-signals.sql",
+      "sha256": "48dbc0023311744dda3d748e9d367c4d86376d274e113dd38534eb5a1fd0cafe",
+      "name": "af_os_21_market_signals"
+    },
+    {
+      "path": "supabase/solo-qa.sql",
+      "sha256": "13c8e5a5e3ba428c10347df25355d015f240e46d7e14c561667d979c97911f77",
+      "name": "af_os_22_solo_qa"
+    },
+    {
+      "path": "supabase/session-controls.sql",
+      "sha256": "652665a51db35b88944e052593e660b14ecb667c8c3a6ab25537f407095e27ad",
+      "name": "af_os_23_session_controls"
+    },
+    {
+      "path": "supabase/portal-decisions.sql",
+      "sha256": "8bfcdf5c7157b995ce92da4df5a04ff937df1a8f351f300f879b3f813452a940",
+      "name": "af_os_24_portal_decisions"
+    },
+    {
+      "path": "supabase/finance-reconciliation.sql",
+      "sha256": "f6e268c9e56eb5c595cb35b3193166170a5745265e58dae6d12ab4049e06b88e",
+      "name": "af_os_25_finance_reconciliation"
+    },
+    {
+      "path": "supabase/market-feed.sql",
+      "sha256": "a483acd41fcebcc8da172bed468786c597be93bf6f5ed1579cabca1b8748b54b",
+      "name": "af_os_26_market_feed"
+    },
+    {
+      "path": "supabase/staff-operations.sql",
+      "sha256": "e928bd1828a4d03db9e2e9be3b9045bc0d7439517436f8808c355c8aeeb3094a",
+      "name": "af_os_27_staff_operations"
+    },
+    {
+      "path": "supabase/model-continuity.sql",
+      "sha256": "edeba6598dedcf70e0e737d2a43a3da02879b3ee4b5219f6e8358328db73d271",
+      "name": "af_os_28_model_continuity"
+    },
+    {
+      "path": "supabase/journal-portal-kpis.sql",
+      "sha256": "bb7cd461b31ea10874de2aafabe17f3be04ab85dfd85ba7090c618544aa200bd",
+      "name": "af_os_29_journal_portal_kpis"
+    },
+    {
+      "path": "supabase/country-intelligence.sql",
+      "sha256": "6869e4b2c6b01f8690d74f1a3fc7f51aeebe79d03461381e51afb0510d5ac60f",
+      "name": "af_os_30_country_intelligence"
+    },
+    {
+      "path": "supabase/website-articles-bridge.sql",
+      "sha256": "c37c35a828b1a45f1333693f86b310a652738430f9a590b9ee6296fd30484117",
+      "name": "af_os_31_website_articles_bridge"
+    },
+    {
+      "path": "supabase/phase28-operations.sql",
+      "sha256": "af706b91a4690ed1c653b54bfaac462e98ba5fdb9b7e7f8bba9e4d1bf269ed75",
+      "name": "af_os_32_phase28_operations"
+    },
+    {
+      "path": "supabase/phase28-listening-costs.sql",
+      "sha256": "c9b6ee56e40dc86089a9ed1bd1f2c579fc196d49cfc0ba9a446369d0343c5b9b",
+      "name": "af_os_33_phase28_listening_costs"
+    },
+    {
+      "path": "supabase/phase28-publication.sql",
+      "sha256": "08f49eff3913cf7cffc88db4b9b61617c8b3fc422cd4f35f85e53055eb1f289d",
+      "name": "af_os_34_phase28_publication"
+    },
+    {
+      "path": "supabase/phase28-competitor.sql",
+      "sha256": "e99475446bc1911521c3f4fa9e28f05e0cb90b0745afecd229e424cb747b8f94",
+      "name": "af_os_35_phase28_competitor"
+    },
+    {
+      "path": "supabase/customer-360.sql",
+      "sha256": "70430ee155b775c818da35e882231268694c8bb7d5c521888eca01580f559a65",
+      "name": "af_os_36_customer_360"
+    },
+    {
+      "path": "supabase/customer-360-analytics.sql",
+      "sha256": "bfa753b98ea71637d2ca007f60ae9ad489e73b88a49420c8ea4986d71af35e19",
+      "name": "af_os_37_customer_360_analytics"
+    },
+    {
+      "path": "supabase/phase30-research-value.sql",
+      "sha256": "0bcc8bcb75836862fd80ef384338612520a73d7a6fca0f4c3a689d200f61ec07",
+      "name": "af_os_38_phase30_research_value"
+    },
+    {
+      "path": "supabase/phase30-declared-needs.sql",
+      "sha256": "5a97124ed0bbff6a4c6b64a7682559ca51786d8d1156229ede28d1ece11397cc",
+      "name": "af_os_39_phase30_declared_needs"
+    },
+    {
+      "path": "supabase/phase30-crm-portal.sql",
+      "sha256": "08a68cbf687595d76ec06d4f6e3673bcf3573379c14250a39c54885c4b08c3b4",
+      "name": "af_os_40_phase30_crm_portal"
+    },
+    {
+      "path": "supabase/phase30-fx-costs.sql",
+      "sha256": "670f0e5e9035a9879612ba4a14e9ef0c17a581f8b2f41d382f085c3c2d44f805",
+      "name": "af_os_41_phase30_fx_costs"
+    },
+    {
+      "path": "supabase/phase31-retention.sql",
+      "sha256": "05b6adbd1656cedc6a89ef3438b5ff16f7ec0ff85135ff073b720af653d11547",
+      "name": "af_os_42_phase31_retention"
+    },
+    {
+      "path": "supabase/ai-expense-admission.sql",
+      "sha256": "3b2b1d220d6c1f5a5505507edc67c76919cd99ab9c57c9c552933d37c6655f9b",
+      "name": "af_os_43_ai_expense_admission"
+    },
+    {
+      "path": "supabase/lifecycle-handoff.sql",
+      "sha256": "860c2e000ece3ae198e2359698efc139f9bc1354e61ab1d8d6fb49ca68208f23",
+      "name": "af_os_44_lifecycle_handoff"
+    },
+    {
+      "path": "supabase/contextual-news.sql",
+      "sha256": "eb04231aaab1e28928667b80b38dbeef9a564ccc56b9acf102faddf02ebd3759",
+      "name": "af_os_45_contextual_news"
+    },
+    {
+      "path": "supabase/website-lifecycle.sql",
+      "sha256": "7696b5c74b573b8d83ae144d3f53aa20827b677301a6ad43c0c672ee50cb166b",
+      "name": "af_os_46_website_lifecycle"
+    },
+    {
+      "path": "supabase/20261210084133_af_dec10_acl_lifecycle.sql",
+      "sha256": "327bbbcfd5949c3a735550248623940ad354dbca516f164d3b8fdd6109e3cfb3",
+      "name": "af_os_47_acl_lifecycle"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# Global digital advertising and commercial acquisition
+Founder requirement: discover and support all lawful digital acquisition surfaces worldwide, with no arbitrary geography, language, OS, browser or platform exclusion. The initial 173 discovery entries in 19 groups are candidates (duplicates, supply-side providers, direct buying routes and emerging surfaces included); not a count of unique verified integrations. 26 channel families include paid media, owned communication, partnerships and organic acquisition. Availability, provider ownership, API and billing eligibility must be verified before activation.
+## Corporate capabilities
+Global media intelligence and regional specialists, local language/transcreation and native QA, paid media buying, programmatic, retail media, search/SEO/ASO, creative production, attribution, compliance, finance, partnerships and direct publisher buying. Maintain a corporate public provider registry with versioned official sources, market coverage, inventory, formats, supported devices, languages, access modes, currency, fees, current status and review date. Discover local/niche providers continuously; expand registry without a software release via a future approved evidence workflow.
+## Tenant workflow
+Each client Director defines objectives, audience, approved budget, advertiser jurisdiction, target market, language/locale, campaign and evidence. Use market-native creative and landing pages, local payment and conversion paths, proper script/RTL/CJK, timezone, units and cultural review. Prioritize audience fit, incremental qualified acquisitions, net margin and attribution confidence, not universal simultaneous distribution. No copied strategies or personal data across clients. Use market-specific native QA, reporting and verified archive for every campaign.
+## Eligibility and activation
+Check local laws, sanctions/export controls, regulated sector licenses, age targeting, data residency/transfer, privacy and consent, platform terms, advertiser verification, payment/tax and local partner requirements. Research all markets but do not bypass restrictions. Unknowns block activation. Use official APIs, authorised partner, native dashboard or direct publisher contract; no unauthorised automation, deceptive advertising or unsolicited bulk messages. No automatic spend. Future spend requires hard currency-aware cap, approval and reconciliation. Existing emergency standing approval remains scoped to previously approved social-platform changes, not new platforms or new spending.
+## Measurement
+Use source/campaign/creative IDs, consent-aware first-party events, platform metrics, attribution windows, baseline, incremental tests, currency-normalised cost and net revenue. Distinguish CPC/CPM, CTR, qualified CPL, CPA, ROAS, contribution, LTV and measurement limitations. For CTV/audio/DOOH use appropriate reach/frequency/lift; do not infer direct conversions from impressions alone. Define native creative constraints per provider before release.
+## Implemented
+Global advertising discovery registry, extensible free-text provider field, 26-channel measurement taxonomy, BCP 47 locale and region validation, structured client-specific planning task in existing queue, Director and specialist global policy, tests. Registry is static seed; automated source discovery, durable provider profiles, per-platform playbooks, independent local review, translation/localisation assets, real media buying, analytics adapters and budget enforcement remain missing. All output is planning/draft only. No production changes.
+## Initial reference points
+Microsoft Advertising https://ads.microsoft.com/
+Apple Ads https://ads.apple.com/
+Ocean Engine https://www.oceanengine.io/
+JioAds https://www.jio.com/jioads/
+Yandex Direct https://ads.yandex.com/direct (check legal and billing eligibility before any use)
+Beijing market regulator global advertising guide https://scjgj.beijing.gov.cn/zwxx/scjgdt/202510/t20251021_4234524.html
+Programmatic channels https://www.epsilon.com/us/insights/blog/programmatic-advertising-channels

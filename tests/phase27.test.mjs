@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCountryData,collectCountryData} from '../lib/country-intelligence.mjs';
+import {parseArticle,articleBridgeConfig,articleAction} from '../lib/article-bridge.mjs';
+import {privilegedAuth} from '../netlify/functions/privileged-auth.mjs';
+const a='00000000-0000-4000-8000-000000000000',b='11111111-1111-4111-8111-111111111111';
+test('country data verifies source country, period, indicator and percent bounds',async()=>{const row={countryiso3code:'MLT',indicator:{id:'IT.NET.USER.ZS'},date:'2024',value:90};const p=parseCountryData([{lastupdated:'2026-01-01'},[row]],'MLT','IT.NET.USER.ZS',2026);assert.equal(p.p_value,90);assert.equal(parseCountryData([{},[{...row,value:101}]],'MLT','IT.NET.USER.ZS',2026),null);assert.equal(parseCountryData([{},[row]],'ITA','IT.NET.USER.ZS',2026),null);assert.deepEqual(await collectCountryData({env:{},db:async()=>{throw Error('unexpected')}}),{state:'disabled'})});
+test('article bridge only permits strict reviewed content shape and is disabled by default',async()=>{const article={slug:'fixture',locale:'en',title:'Fixture',summary:'Fixture',body:'Fixture'};assert.deepEqual(parseArticle(JSON.stringify(article)),article);assert.throws(()=>parseArticle(JSON.stringify({...article,published:true})));assert.equal(articleBridgeConfig({}),null);const respond=(body,status=200)=>({body,status});assert.equal((await articleAction({action:'article_stage'},{client:{id:b},respond,E:{},db:async()=>{throw Error('unexpected')}})).status,404);assert.equal((await articleAction({action:'article_stage'},{client:{id:a},respond,E:{},db:async()=>{throw Error('unexpected')}})).status,409)});
+test('advanced login is disabled by default, does not call an upstream auth provider',async()=>{const r=await privilegedAuth(new Request('https://fixture.invalid',{method:'POST',body:'{}'}),{env:{},fetcher:async()=>{throw Error('unexpected')}});assert.equal(r.status,503)});

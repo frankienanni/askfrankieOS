@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cleanObservation,cleanPersona,AUDIENCE_POLICY} from '../public/audience-intelligence.js';
+import {audienceAction,validPersonaJob} from '../lib/audience.mjs';
+import {instructions} from '../lib/logic.mjs';
+const a='00000000-0000-4000-8000-000000000000',x='11111111-1111-4111-8111-111111111111',id='22222222-2222-4222-8222-222222222222';
+const observation={stage:'consideration',source_type:'consented_survey',country:'MT',locale:'en-MT',channel:'Survey',source_ref:'Aggregate survey #1',sample_unit:'responses',summary:'Price questions',limitations:'Small convenience sample',period_start:'2026-01-01',period_end:'2026-01-02',positive:4,neutral:2,negative:2,mixed:1,unknown:1,aggregate_attested:true};
+test('aggregate observations preserve unknown and mixed counts, refuse small groups and missing attestation',()=>{assert.equal(cleanObservation(observation).sample_size,10);assert.throws(()=>cleanObservation({...observation,positive:3}));assert.throws(()=>cleanObservation({...observation,aggregate_attested:false}));assert.throws(()=>cleanObservation({...observation,period_end:'2099-01-01'}))});
+test('research rejects foreign evidence and missing confirmation',async()=>{const ctx={client:{id:a},db:async()=>[{id,client_id:x}],respond:(body,status=200)=>({body,status})};assert.equal((await audienceAction({action:'audience_research',confirm:true,evidence_ids:[id],objective:'Test'},ctx)).status,404);assert.equal((await audienceAction({action:'audience_research'},ctx)).status,409)});
+test('handoff current revision is rechecked and cross-tenant rows fail closed',async()=>{assert.equal(await validPersonaJob(async()=>[{client_id:x,persona_id:id}],a,id),false);assert.equal(await validPersonaJob(async(path)=>path.startsWith('rpc/')?false:[{client_id:a,persona_id:id}],a,id),false);assert.ok(instructions('advertising',JSON.stringify({schema:'af-persona-handoff-v1'}),'A').includes(AUDIENCE_POLICY));assert.throws(()=>cleanPersona({stage:'customer',evidence_ids:[]}))});

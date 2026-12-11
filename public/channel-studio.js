@@ -1,0 +1,24 @@
+import {platforms,skills,stages,campaignBrief} from './channel-playbooks.js';
+const labels={create:'Native creative',research:'Research and trends',copy:'Native copy',series:'Series / carousel',live:'Interactive / live',profile:'Profile audit',plan:'Editorial calendar',voice:'Voice edit',comment:'Public comment draft',reply:'Inbound reply draft',message:'Message draft',repurpose:'Native adaptation',audit:'Performance audit'};
+const el=(tag,t)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;return x};
+export function mountChannelStudio(host,createJob,onSaved,client){host.replaceChildren();let alive=true;host.append(el('h2','Omnichannel Campaign Studio'),el('p','One campaign brief, independent platform tasks. Each saved job carries its own immutable brief snapshot; keep the campaign ID and shared fields unchanged across channels. Drafts only.'));
+ const f=el('form');host.append(f);const status=el('p');host.append(status);
+ const add=(name,label,{value='',type='text',choices,limit,required=true}={})=>{const l=el('label',label),i=el(choices?'select':type==='textarea'?'textarea':'input');i.name=name;i.required=required;if(choices){for(const [v,t] of choices){const o=el('option',t);o.value=v;i.append(o)}}else{if(type!=='textarea')i.type=type;if(limit)i.maxLength=limit;i.value=value}l.append(i);f.append(l);return i};
+ add('client','Client',{value:client.name,limit:100}).readOnly=true;add('campaign','Campaign ID / version',{limit:100});add('start','Start',{type:'date'});add('end','End',{type:'date'});
+ add('stage','Customer journey stage',{choices:Object.entries(stages).map(([k,v])=>[k,v.goal])});
+ add('objective','Shared commercial objective',{type:'textarea',limit:500});
+ add('audience','Audience / market / problem',{type:'textarea',limit:500});
+ add('promise','Shared offer / positioning / approved CTA destination',{type:'textarea',limit:500});
+ add('voice','Client brand voice, tone and constraints',{type:'textarea',limit:600});
+ add('language','Language and regional register',{value:'English (Malta)',limit:100});
+ add('evidence','Approved claims, assets and sources; specify unknowns',{type:'textarea',limit:1000});
+ add('target','Business KPI, target and measurement window',{limit:300});
+ add('budget','Budget and founder-time limit',{limit:150});
+ const p=add('platform','Platform',{choices:Object.keys(platforms).map(k=>[k,k])});
+ add('skill','Specialist skill',{choices:Object.entries(labels)});
+ add('context','Channel-only audience insights, prior results, examples or restrictions (optional)',{type:'textarea',limit:1500,required:false});
+ const details=el('p');host.append(details);const describe=()=>{const v=platforms[p.value];details.textContent=v.role+' · '+v.formats.join(', ')+' · Native metrics: '+v.metrics.join(', ')};p.onchange=describe;describe();
+ const submit=el('button','Create channel-specific AI task');f.append(submit);
+ f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const brief=campaignBrief(Object.fromEntries(new FormData(f)));await createJob({action:'job',role:'social',client:brief.client,brief:JSON.stringify(brief)});if(alive){status.textContent='Saved '+brief.platform+' / '+labels[brief.skill]+'. Select another platform or skill without changing the shared fields. Run the draft in AI work queue.';await onSaved()}}catch(err){if(alive)status.textContent=err.message}finally{submit.disabled=false}};
+ return ()=>{alive=false;host.replaceChildren()};
+}
